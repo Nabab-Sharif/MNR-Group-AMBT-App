@@ -234,7 +234,7 @@ const TeamDetail = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 via-blue-900 to-gray-900 pb-8 animate-fade-in">
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-gray-900 via-blue-900 to-gray-900 animate-fade-in">
       {/* Header with Back Button */}
       <div className="mb-8 animate-slide-down">
         <Button

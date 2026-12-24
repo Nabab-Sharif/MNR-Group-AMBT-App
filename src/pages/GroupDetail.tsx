@@ -241,7 +241,7 @@ const GroupDetail = () => {
   const sortedPlayers = Object.values(playerMap).sort((a, b) => b.totalPoints - a.totalPoints);
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen flex flex-col bg-background p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">

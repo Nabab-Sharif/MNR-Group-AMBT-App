@@ -5,6 +5,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function getLocalDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 // Convert 24-hour format to 12-hour Bangladesh format (HH:MM AM/PM)
 export function formatTimeToTwelveHour(timeString: string | null): string {
   if (!timeString) return '12:00 PM';

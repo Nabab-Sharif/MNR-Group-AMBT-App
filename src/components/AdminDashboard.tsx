@@ -16,19 +16,25 @@ import { FullscreenScoreboard } from "@/components/FullscreenScoreboard";
 import { NavLink } from "@/components/NavLink";
 import { DataManagement } from "@/components/DataManagement";
 import { ThemeSelector } from "@/components/ThemeSelector";
+import { getLocalDateKey } from "@/lib/utils";
 
 interface AdminDashboardProps {
   session: Session;
 }
 
+const CREATE_MATCH_DIALOG_STORAGE_KEY = "admin-create-match-dialog-open";
+
 export const AdminDashboard = ({ session }: AdminDashboardProps) => {
   const navigate = useNavigate();
   const [matches, setMatches] = useState<any[]>([]);
+  const [allMatches, setAllMatches] = useState<any[]>([]);
   const [liveMatch, setLiveMatch] = useState<any>(null);
   const [winningMatch, setWinningMatch] = useState<any>(null);
   const [welcomeMatch, setWelcomeMatch] = useState<any>(null);
   const [fullscreenMatch, setFullscreenMatch] = useState<any>(null);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(
+    () => localStorage.getItem(CREATE_MATCH_DIALOG_STORAGE_KEY) === "true"
+  );
   const [filter, setFilter] = useState<"live" | "upcoming" | "today" | "tomorrow" | "completed">("live");
   const [groupFilter, setGroupFilter] = useState<string>("all");
   const [availableGroups, setAvailableGroups] = useState<string[]>([]);
@@ -67,9 +73,20 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
     navigate("/");
   };
 
+  const handleCreateDialogOpenChange = (open: boolean) => {
+    if (open) {
+      localStorage.setItem(CREATE_MATCH_DIALOG_STORAGE_KEY, "true");
+    } else {
+      localStorage.removeItem(CREATE_MATCH_DIALOG_STORAGE_KEY);
+    }
+    setIsCreateDialogOpen(open);
+  };
+
   const fetchMatches = async () => {
-    const today = new Date().toISOString().split('T')[0];
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+    const today = getLocalDateKey();
+    const tomorrowDate = new Date();
+    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    const tomorrow = getLocalDateKey(tomorrowDate);
 
     let query = supabase.from("matches").select("*");
 
@@ -122,6 +139,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
     // Calculate stats
     const { data: allMatches } = await supabase.from("matches").select("*");
     if (allMatches) {
+      setAllMatches(allMatches);
       const uniqueTeams = new Set();
       allMatches.forEach((match: any) => {
         uniqueTeams.add(match.team1_name);
@@ -245,11 +263,21 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
     }
   }, [currentLiveIndex, showLiveScoreboard, liveMatches]);
 
-  const liveCount = matches.filter(m => m.status === 'live').length;
-  const upcomingCount = matches.filter(m => m.status === 'upcoming').length;
-  const todayCount = matches.filter(m => m.date === new Date().toISOString().split('T')[0]).length;
-  const tomorrowCount = matches.filter(m => m.date === new Date(Date.now() + 86400000).toISOString().split('T')[0]).length;
-  const completedCount = matches.filter(m => m.status === 'completed').length;
+  const todayKey = getLocalDateKey();
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrowKey = getLocalDateKey(tomorrowDate);
+  const liveCount = allMatches.filter(m => m.status === 'live').length;
+  const upcomingCount = allMatches.filter(m =>
+    m.status === 'upcoming' && m.date !== todayKey && m.date !== tomorrowKey
+  ).length;
+  const todayCount = allMatches.filter(m =>
+    m.status === 'upcoming' && m.date === todayKey
+  ).length;
+  const tomorrowCount = allMatches.filter(m =>
+    m.status === 'upcoming' && m.date === tomorrowKey
+  ).length;
+  const completedCount = allMatches.filter(m => m.status === 'completed').length;
 
   const handleFullscreenToggle = () => {
     if (!document.fullscreenElement) {
@@ -385,7 +413,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
             <div>
               <h3 className="text-lg font-bold mb-4">Match Management</h3>
               <div className="flex gap-2 mb-4 flex-wrap">
-                <Button onClick={() => setIsCreateDialogOpen(true)} className="gap-2">
+                <Button onClick={() => handleCreateDialogOpenChange(true)} className="gap-2">
                   <Plus className="h-4 w-4" />
                   Create New Match
                 </Button>
@@ -490,7 +518,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
       {/* Dialogs */}
       <CreateMatchDialog
         open={isCreateDialogOpen}
-        onOpenChange={setIsCreateDialogOpen}
+        onOpenChange={handleCreateDialogOpenChange}
         onSuccess={fetchMatches}
       />
 

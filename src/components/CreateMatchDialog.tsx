@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Camera, X, Clock } from "lucide-react";
 import { matchSchema, validatePhotoFile } from "@/lib/validation";
 import { CameraCapture } from "./CameraCapture";
+import { getLocalDateKey } from "@/lib/utils";
 
 interface CreateMatchDialogProps {
   open: boolean;
@@ -19,6 +20,18 @@ interface LeaderSuggestion {
   name: string;
   department?: string;
   unit?: string;
+}
+
+interface TeamData {
+  leader: string;
+  player1Name: string;
+  player1Department: string;
+  player1Unit: string;
+  player1Photo: string | null;
+  player2Name: string;
+  player2Department: string;
+  player2Unit: string;
+  player2Photo: string | null;
 }
 
 export const CreateMatchDialog = ({ open, onOpenChange, onSuccess }: CreateMatchDialogProps) => {
@@ -71,9 +84,9 @@ export const CreateMatchDialog = ({ open, onOpenChange, onSuccess }: CreateMatch
     try {
       const { data, error } = await supabase
         .from('matches')
-        .select('team1_name, team1_leader, team1_player1_name, team1_player1_department, team1_player1_unit, team1_player2_name, team1_player2_department, team1_player2_unit, team2_name, team2_leader, team2_player1_name, team2_player1_department, team2_player1_unit, team2_player2_name, team2_player2_department, team2_player2_unit, venue, group_name')
+        .select('team1_name, team1_leader, team1_player1_name, team1_player1_department, team1_player1_unit, team1_player1_photo, team1_player2_name, team1_player2_department, team1_player2_unit, team1_player2_photo, team2_name, team2_leader, team2_player1_name, team2_player1_department, team2_player1_unit, team2_player1_photo, team2_player2_name, team2_player2_department, team2_player2_unit, team2_player2_photo, venue, group_name')
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(1000);
       
       if (error) {
         console.error('Error loading suggestions:', error);
@@ -126,116 +139,91 @@ export const CreateMatchDialog = ({ open, onOpenChange, onSuccess }: CreateMatch
   };
 
   // Get team data by team name
-  const getTeamDataByName = (teamName: string, isTeam2: boolean = false) => {
-    if (!teamName.trim() || !allMatches.length) {
-      console.log(`[getTeamDataByName] No team name or matches. teamName: ${teamName}, allMatches.length: ${allMatches.length}`);
-      if (allMatches.length > 0) {
-        console.log(`[getTeamDataByName] Available Team 2 names:`, allMatches.map(m => m.team2_name).filter(Boolean));
+  const getTeamDataByName = (teamName: string, isTeam2: boolean = false): TeamData | null => {
+    if (!teamName.trim() || !allMatches.length) return null;
+
+    const normalize = (value: string | null | undefined) => value?.trim().toLowerCase();
+    const groupMatches = formData.groupName.trim()
+      ? allMatches.filter(match => normalize(match.group_name) === normalize(formData.groupName))
+      : [];
+    const matchesToSearch = [
+      ...groupMatches,
+      ...allMatches.filter(match => !groupMatches.includes(match)),
+    ];
+    const teamNameKey = normalize(teamName);
+
+    for (const match of matchesToSearch) {
+      const sides = isTeam2 ? ["team2", "team1"] : ["team1", "team2"];
+      for (const side of sides) {
+        if (normalize(match[`${side}_name`]) !== teamNameKey) continue;
+
+        return {
+          leader: match[`${side}_leader`] || "",
+          player1Name: match[`${side}_player1_name`] || "",
+          player1Department: match[`${side}_player1_department`] || "",
+          player1Unit: match[`${side}_player1_unit`] || "",
+          player1Photo: match[`${side}_player1_photo`] || null,
+          player2Name: match[`${side}_player2_name`] || "",
+          player2Department: match[`${side}_player2_department`] || "",
+          player2Unit: match[`${side}_player2_unit`] || "",
+          player2Photo: match[`${side}_player2_photo`] || null,
+        };
       }
-      return null;
     }
 
-    console.log(`[getTeamDataByName] Searching for ${isTeam2 ? 'Team 2' : 'Team 1'}: "${teamName}" in ${allMatches.length} matches`);
-    
-    for (const match of allMatches) {
-      if (isTeam2) {
-        // For Team 2 form, search in BOTH team1 and team2 names
-        if (match.team2_name?.toLowerCase() === teamName.toLowerCase()) {
-          console.log(`[getTeamDataByName] Found Team 2 match for "${teamName}"`);
-          return {
-            leader: match.team2_leader || "",
-            player1Name: match.team2_player1_name || "",
-            player1Department: match.team2_player1_department || "",
-            player1Unit: match.team2_player1_unit || "",
-            player2Name: match.team2_player2_name || "",
-            player2Department: match.team2_player2_department || "",
-            player2Unit: match.team2_player2_unit || "",
-          };
-        }
-        // Also check Team 1 if Team 2 not found
-        if (match.team1_name?.toLowerCase() === teamName.toLowerCase()) {
-          console.log(`[getTeamDataByName] Found Team 1 match for "${teamName}" (using for Team 2 form)`);
-          return {
-            leader: match.team1_leader || "",
-            player1Name: match.team1_player1_name || "",
-            player1Department: match.team1_player1_department || "",
-            player1Unit: match.team1_player1_unit || "",
-            player2Name: match.team1_player2_name || "",
-            player2Department: match.team1_player2_department || "",
-            player2Unit: match.team1_player2_unit || "",
-          };
-        }
-      } else {
-        // For Team 1 form, search in BOTH team1 and team2 names
-        if (match.team1_name?.toLowerCase() === teamName.toLowerCase()) {
-          console.log(`[getTeamDataByName] Found Team 1 match for "${teamName}"`);
-          return {
-            leader: match.team1_leader || "",
-            player1Name: match.team1_player1_name || "",
-            player1Department: match.team1_player1_department || "",
-            player1Unit: match.team1_player1_unit || "",
-            player2Name: match.team1_player2_name || "",
-            player2Department: match.team1_player2_department || "",
-            player2Unit: match.team1_player2_unit || "",
-          };
-        }
-        // Also check Team 2 if Team 1 not found
-        if (match.team2_name?.toLowerCase() === teamName.toLowerCase()) {
-          console.log(`[getTeamDataByName] Found Team 2 match for "${teamName}" (using for Team 1 form)`);
-          return {
-            leader: match.team2_leader || "",
-            player1Name: match.team2_player1_name || "",
-            player1Department: match.team2_player1_department || "",
-            player1Unit: match.team2_player1_unit || "",
-            player2Name: match.team2_player2_name || "",
-            player2Department: match.team2_player2_department || "",
-            player2Unit: match.team2_player2_unit || "",
-          };
-        }
-      }
-    }
-    console.log(`[getTeamDataByName] No match found for "${teamName}"`);
     return null;
   };
 
   // Handle Team 1 Name change - auto-fill data
   const handleTeam1NameChange = (name: string) => {
-    setFormData(prev => ({ ...prev, team1Name: name }));
-    
     const teamData = getTeamDataByName(name, false);
-    if (teamData) {
-      setFormData(prev => ({
-        ...prev,
-        team1Leader: teamData.leader,
-        team1Player1Name: teamData.player1Name,
-        team1Player1Department: teamData.player1Department,
-        team1Player1Unit: teamData.player1Unit,
-        team1Player2Name: teamData.player2Name,
-        team1Player2Department: teamData.player2Department,
-        team1Player2Unit: teamData.player2Unit,
-      }));
-    }
+    setFormData(prev => ({
+      ...prev,
+      team1Name: name,
+      team1Leader: teamData?.leader || "",
+      team1Player1Name: teamData?.player1Name || "",
+      team1Player1Department: teamData?.player1Department || "",
+      team1Player1Unit: teamData?.player1Unit || "",
+      team1Player1Photo: null,
+      team1Player2Name: teamData?.player2Name || "",
+      team1Player2Department: teamData?.player2Department || "",
+      team1Player2Unit: teamData?.player2Unit || "",
+      team1Player2Photo: null,
+    }));
+    setPreviews(prev => {
+      const next = { ...prev };
+      if (teamData?.player1Photo) next.team1Player1Photo = teamData.player1Photo;
+      else delete next.team1Player1Photo;
+      if (teamData?.player2Photo) next.team1Player2Photo = teamData.player2Photo;
+      else delete next.team1Player2Photo;
+      return next;
+    });
   };
 
   // Handle Team 2 Name change - auto-fill data
   const handleTeam2NameChange = (name: string) => {
-    console.log(`[handleTeam2NameChange] Setting team2Name to: ${name}`);
-    setFormData(prev => ({ ...prev, team2Name: name }));
-    
     const teamData = getTeamDataByName(name, true);
-    console.log(`[handleTeam2NameChange] teamData result:`, teamData);
-    if (teamData) {
-      setFormData(prev => ({
-        ...prev,
-        team2Leader: teamData.leader,
-        team2Player1Name: teamData.player1Name,
-        team2Player1Department: teamData.player1Department,
-        team2Player1Unit: teamData.player1Unit,
-        team2Player2Name: teamData.player2Name,
-        team2Player2Department: teamData.player2Department,
-        team2Player2Unit: teamData.player2Unit,
-      }));
-    }
+    setFormData(prev => ({
+      ...prev,
+      team2Name: name,
+      team2Leader: teamData?.leader || "",
+      team2Player1Name: teamData?.player1Name || "",
+      team2Player1Department: teamData?.player1Department || "",
+      team2Player1Unit: teamData?.player1Unit || "",
+      team2Player1Photo: null,
+      team2Player2Name: teamData?.player2Name || "",
+      team2Player2Department: teamData?.player2Department || "",
+      team2Player2Unit: teamData?.player2Unit || "",
+      team2Player2Photo: null,
+    }));
+    setPreviews(prev => {
+      const next = { ...prev };
+      if (teamData?.player1Photo) next.team2Player1Photo = teamData.player1Photo;
+      else delete next.team2Player1Photo;
+      if (teamData?.player2Photo) next.team2Player2Photo = teamData.player2Photo;
+      else delete next.team2Player2Photo;
+      return next;
+    });
   };
 
   // Get unique leader suggestions
@@ -306,7 +294,7 @@ export const CreateMatchDialog = ({ open, onOpenChange, onSuccess }: CreateMatch
     if (open) {
       loadLeaderSuggestions();
       // default date to today and day to the weekday if not filled
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalDateKey();
       const dateStr = formData.date || today;
       const dayName = new Date(dateStr).toLocaleDateString(undefined, { weekday: 'long' });
       setFormData(prev => ({ ...prev, date: prev.date || today, day: prev.day || dayName, matchTime: prev.matchTime || '18:00' }));
@@ -390,10 +378,10 @@ export const CreateMatchDialog = ({ open, onOpenChange, onSuccess }: CreateMatch
         return;
       }
       
-      let team1Player1PhotoUrl = null;
-      let team1Player2PhotoUrl = null;
-      let team2Player1PhotoUrl = null;
-      let team2Player2PhotoUrl = null;
+      let team1Player1PhotoUrl = previews.team1Player1Photo || null;
+      let team1Player2PhotoUrl = previews.team1Player2Photo || null;
+      let team2Player1PhotoUrl = previews.team2Player1Photo || null;
+      let team2Player2PhotoUrl = previews.team2Player2Photo || null;
 
       if (formData.team1Player1Photo) {
         team1Player1PhotoUrl = await uploadPhoto(formData.team1Player1Photo, `team1-player1-${Date.now()}.jpg`);

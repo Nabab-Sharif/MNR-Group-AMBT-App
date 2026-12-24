@@ -202,7 +202,7 @@ const Home = () => {
   }, [allMatches]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40 w-full">
         <div className="w-full px-4 py-4 flex items-center justify-between">
@@ -218,7 +218,7 @@ const Home = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-full mx-auto px-0 py-8 space-y-12">
+      <main className="flex-1 max-w-full mx-auto px-0 py-8 space-y-12">
         {/* Enhanced Match Slideshow with Player Photos */}
         <EnhancedMatchSlideshow />
 

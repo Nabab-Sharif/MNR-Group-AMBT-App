@@ -7,13 +7,31 @@ import { Edit, Trash2, Play, Download, Share2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { EditMatchDialog } from "./EditMatchDialog";
 import { getDisplayStatus } from "@/lib/matchStatus";
-import { formatTimeToTwelveHour } from "@/lib/utils";
+import { formatTimeToTwelveHour, getLocalDateKey } from "@/lib/utils";
 
 interface MatchListProps {
   matches: any[];
   onUpdate: () => void;
   onGoLive?: (match: any) => void;
 }
+
+const MatchPlayerPortrait = ({ name, photo, role }: { name: string; photo: string | null; role: string }) => (
+  <div className="flex min-w-0 items-center gap-3 rounded-xl border border-white/15 bg-black/10 p-2.5">
+    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-white/70 bg-white/20 shadow-md">
+      {photo ? (
+        <img src={photo} alt={name} className="h-full w-full object-cover" />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center text-lg font-bold text-white">
+          {name?.charAt(0)?.toUpperCase() || "?"}
+        </div>
+      )}
+    </div>
+    <div className="min-w-0">
+      <p className="truncate text-sm font-semibold">{name || "Player"}</p>
+      <p className="text-xs text-white/75">{role}</p>
+    </div>
+  </div>
+);
 
 export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
   const [editingMatch, setEditingMatch] = useState<any>(null);
@@ -77,8 +95,10 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
 
   const updateMatchStatus = async (matchId: string, status: string) => {
     try {
-      const today = new Date().toISOString().split('T')[0];
-      const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+      const today = getLocalDateKey();
+      const tomorrowDate = new Date();
+      tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+      const tomorrow = getLocalDateKey(tomorrowDate);
 
       let updateData: any = { status: status === 'today' || status === 'tomorrow' ? 'upcoming' : status };
       
@@ -159,8 +179,10 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
     );
   }
 
-  const today = new Date().toISOString().split('T')[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+  const today = getLocalDateKey();
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = getLocalDateKey(tomorrowDate);
 
   return (
     <div className="space-y-4">
@@ -226,16 +248,13 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
             <Card 
               key={match.id} 
               style={{
-                backgroundColor: groupColor.bg,
                 borderColor: groupColor.border,
-                borderWidth: "2px",
-                color: "#FFFFFF"
               }}
-              className="p-4 sm:p-6"
+              className="relative overflow-hidden border-2 bg-gradient-to-br from-card via-card to-muted/50 p-4 shadow-lg transition-shadow hover:shadow-xl sm:p-5"
             >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-4">
+            <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div>
-                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <div className="mb-2 flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-bold">Match #{match.match_number}</h3>
                   {match.status === "live" && (
                     <span className="flex items-center gap-1 text-sm bg-red-600 text-white px-2 py-1 rounded-full animate-pulse">
@@ -250,12 +269,16 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
                     <span className="text-sm bg-blue-600 text-white px-2 py-1 rounded-full">TOMORROW</span>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {match.date} • {match.day} {match.match_time && `• ${formatTimeToTwelveHour(match.match_time)}`} • {match.venue} • {match.group_name}
-                </p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                  <span>{match.date}</span><span aria-hidden="true">•</span>
+                  <span>{match.day}</span>
+                  {match.match_time && <><span aria-hidden="true">•</span><span>{formatTimeToTwelveHour(match.match_time)}</span></>}
+                  {match.venue && <><span aria-hidden="true">•</span><span>{match.venue}</span></>}
+                  {match.group_name && <><span aria-hidden="true">•</span><span>Group {match.group_name}</span></>}
+                </div>
               </div>
-              <div className="flex gap-2 flex-wrap">
-                <div className="flex gap-1 flex-wrap">
+              <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   <Button 
                     size="sm" 
                     variant={displayStatus === 'upcoming' && !isToday && !isTomorrow ? 'default' : 'outline'} 
@@ -321,22 +344,40 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
-              <div className="p-4 bg-gradient-to-br from-green-500 to-green-600 rounded-lg text-white">
-                <h4 className="font-semibold mb-2">{match.team1_name}</h4>
-                <p className="text-sm opacity-90">Leader: {match.team1_leader}</p>
-                <p className="text-sm opacity-90">
-                  1st Men: {match.team1_player1_name} | 2nd Men: {match.team1_player2_name}
-                </p>
-                <p className="text-2xl font-bold mt-2">Score: {match.team1_score}</p>
+              <div className="rounded-2xl border border-emerald-300/30 bg-gradient-to-br from-emerald-500 via-green-600 to-teal-700 p-4 text-white shadow-md">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Team 1</p>
+                    <h4 className="truncate text-lg font-bold">{match.team1_name}</h4>
+                    <p className="mt-1 text-xs text-white/80">Captain: {match.team1_leader || "—"}</p>
+                  </div>
+                  <div className="shrink-0 rounded-xl border border-white/20 bg-black/15 px-3 py-1.5 text-center">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">Score</p>
+                    <p className="text-2xl font-black leading-none">{match.team1_score ?? 0}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <MatchPlayerPortrait name={match.team1_player1_name} photo={match.team1_player1_photo} role="Player 1" />
+                  <MatchPlayerPortrait name={match.team1_player2_name} photo={match.team1_player2_photo} role="Player 2" />
+                </div>
               </div>
 
-              <div className="p-4 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg text-white">
-                <h4 className="font-semibold mb-2">{match.team2_name}</h4>
-                <p className="text-sm opacity-90">Leader: {match.team2_leader}</p>
-                <p className="text-sm opacity-90">
-                  1st Men: {match.team2_player1_name} | 2nd Men: {match.team2_player2_name}
-                </p>
-                <p className="text-2xl font-bold mt-2">Score: {match.team2_score}</p>
+              <div className="rounded-2xl border border-orange-300/30 bg-gradient-to-br from-amber-500 via-orange-600 to-rose-600 p-4 text-white shadow-md">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Team 2</p>
+                    <h4 className="truncate text-lg font-bold">{match.team2_name}</h4>
+                    <p className="mt-1 text-xs text-white/80">Captain: {match.team2_leader || "—"}</p>
+                  </div>
+                  <div className="shrink-0 rounded-xl border border-white/20 bg-black/15 px-3 py-1.5 text-center">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">Score</p>
+                    <p className="text-2xl font-black leading-none">{match.team2_score ?? 0}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <MatchPlayerPortrait name={match.team2_player1_name} photo={match.team2_player1_photo} role="Player 1" />
+                  <MatchPlayerPortrait name={match.team2_player2_name} photo={match.team2_player2_photo} role="Player 2" />
+                </div>
               </div>
             </div>
 

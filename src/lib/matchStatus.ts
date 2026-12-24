@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { getLocalDateKey } from "@/lib/utils";
 
 /**
  * Update match status with constraint handling
@@ -45,8 +46,10 @@ export const updateMatchStatus = async (
  * Get display status based on match date and database status
  */
 export const getDisplayStatus = (match: any) => {
-  const today = new Date().toISOString().split('T')[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+  const today = getLocalDateKey();
+  const tomorrowDate = new Date();
+  tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+  const tomorrow = getLocalDateKey(tomorrowDate);
 
   if (match.status === 'live') {
     return 'live';

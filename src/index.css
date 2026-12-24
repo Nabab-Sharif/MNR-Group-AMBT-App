@@ -52,11 +52,16 @@ All colors MUST be HSL.
     }
     html {
         @apply bg-background text-foreground;
+        min-height: 100%;
     }
     body {
         @apply bg-background text-foreground;
         position: relative;
         overflow-x: hidden;
+        min-height: 100%;
+    }
+    #root {
+        min-height: 100vh;
     }
     /* Large decorative blurred background shapes to create a picture-like 3D feel */
     body::before {
