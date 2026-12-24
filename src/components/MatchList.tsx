@@ -6,18 +6,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { Edit, Trash2, Play, Download, Share2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { EditMatchDialog } from "./EditMatchDialog";
-import { getDisplayStatus } from "@/lib/matchStatus";
 import { formatTimeToTwelveHour, getLocalDateKey } from "@/lib/utils";
 
 interface MatchListProps {
   matches: any[];
+  sequenceMatches?: any[];
   onUpdate: () => void;
   onGoLive?: (match: any) => void;
 }
 
 const MatchPlayerPortrait = ({ name, photo, role }: { name: string; photo: string | null; role: string }) => (
-  <div className="flex min-w-0 items-center gap-3 rounded-xl border border-white/15 bg-black/10 p-2.5">
-    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-white/70 bg-white/20 shadow-md">
+  <div className="flex min-h-28 min-w-0 flex-col items-center justify-start gap-2 rounded-xl border border-white/15 bg-black/10 p-2 text-center">
+    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-white/70 bg-white/20 shadow-md sm:h-12 sm:w-12">
       {photo ? (
         <img src={photo} alt={name} className="h-full w-full object-cover" />
       ) : (
@@ -26,14 +26,15 @@ const MatchPlayerPortrait = ({ name, photo, role }: { name: string; photo: strin
         </div>
       )}
     </div>
-    <div className="min-w-0">
-      <p className="truncate text-sm font-semibold">{name || "Player"}</p>
-      <p className="text-xs text-white/75">{role}</p>
+    <div className="w-full min-w-0">
+      <p title={name || "Player"} className="break-words text-xs font-semibold leading-tight sm:text-sm">{name || "Player"}</p>
+      <p className="mt-0.5 text-[10px] text-white/75 sm:text-xs">{role}</p>
     </div>
   </div>
 );
 
-export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
+export const MatchList = ({ matches, sequenceMatches, onUpdate, onGoLive }: MatchListProps) => {
+  const allMatchesForSequence = sequenceMatches || matches;
   const [editingMatch, setEditingMatch] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterDate, setFilterDate] = useState("");
@@ -65,9 +66,40 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
     return colors[positionInGroup % colors.length];
   };
 
+  const getCreationBatchPosition = (match: any) => {
+    const relatedMatches = allMatchesForSequence
+      .filter((candidate) =>
+        candidate.date === match.date &&
+        candidate.group_name === match.group_name &&
+        candidate.team1_name === match.team1_name &&
+        candidate.team2_name === match.team2_name
+      )
+      .sort((a, b) => (a.match_number || 0) - (b.match_number || 0));
+    const batches: any[][] = [];
+
+    relatedMatches.forEach((candidate) => {
+      const currentBatch = batches[batches.length - 1];
+      const previousMatchNumber = Number(currentBatch?.[currentBatch.length - 1]?.match_number);
+      if (currentBatch && Number(candidate.match_number) === previousMatchNumber + 1) {
+        currentBatch.push(candidate);
+      } else {
+        batches.push([candidate]);
+      }
+    });
+
+    const batch = batches.find((items) => items.some((candidate) => candidate.id === match.id));
+    if (!batch) return { count: 0, position: 0, firstMatchNumber: 0 };
+
+    return {
+      count: batch.length,
+      position: batch.findIndex((candidate) => candidate.id === match.id) + 1,
+      firstMatchNumber: Number(batch[0].match_number),
+    };
+  };
+
   // Filter matches based on search and date
   const filteredMatches = useMemo(() => {
-    return matches.filter((match) => {
+    const filtered = matches.filter((match) => {
       const searchLower = searchTerm.toLowerCase();
       
       // Search by leader name (both teams)
@@ -91,7 +123,35 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
 
       return searchMatch && dateMatch;
     });
-  }, [matches, searchTerm, filterDate]);
+
+    const sequenceSlots = new Map<string, number[]>();
+    filtered.forEach((match, index) => {
+      const batch = getCreationBatchPosition(match);
+      if (batch.count < 2) return;
+
+      const batchKey = JSON.stringify([
+        match.date,
+        match.group_name,
+        match.team1_name,
+        match.team2_name,
+        batch.firstMatchNumber,
+      ]);
+      const slots = sequenceSlots.get(batchKey) || [];
+      slots.push(index);
+      sequenceSlots.set(batchKey, slots);
+    });
+
+    sequenceSlots.forEach((slots) => {
+      const orderedMatches = slots
+        .map((index) => filtered[index])
+        .sort((a, b) => Number(a.match_number) - Number(b.match_number));
+      slots.forEach((index, position) => {
+        filtered[index] = orderedMatches[position];
+      });
+    });
+
+    return filtered;
+  }, [matches, searchTerm, filterDate, allMatchesForSequence]);
 
   const updateMatchStatus = async (matchId: string, status: string) => {
     try {
@@ -237,12 +297,24 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
         </Card>
       ) : null}
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {filteredMatches.map((match) => {
           const isToday = match.date === today;
           const isTomorrow = match.date === tomorrow;
-          const displayStatus = getDisplayStatus(match);
           const groupColor = getGroupColor(match);
+          const batchPosition = getCreationBatchPosition(match);
+          const ordinalPosition = batchPosition.position;
+          const showOrdinal = batchPosition.count > 1;
+          const ordinalSuffix = ordinalPosition % 100 >= 11 && ordinalPosition % 100 <= 13
+            ? "th"
+            : ordinalPosition % 10 === 1
+              ? "st"
+              : ordinalPosition % 10 === 2
+                ? "nd"
+                : ordinalPosition % 10 === 3
+                  ? "rd"
+                  : "th";
+          const ordinal = `${ordinalPosition}${ordinalSuffix}`;
 
           return (
             <Card 
@@ -250,12 +322,16 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
               style={{
                 borderColor: groupColor.border,
               }}
-              className="relative overflow-hidden border-2 bg-gradient-to-br from-card via-card to-muted/50 p-4 shadow-lg transition-shadow hover:shadow-xl sm:p-5"
+              className="relative flex h-full flex-col overflow-hidden border-2 bg-gradient-to-br from-card via-card to-muted/50 p-4 shadow-lg transition-shadow hover:shadow-xl sm:p-5"
             >
             <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div>
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-bold">Match #{match.match_number}</h3>
+                  {showOrdinal && (
+                    <h3 className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-bold tracking-wide text-foreground">
+                      {ordinal} Set
+                    </h3>
+                  )}
                   {match.status === "live" && (
                     <span className="flex items-center gap-1 text-sm bg-red-600 text-white px-2 py-1 rounded-full animate-pulse">
                       <div className="h-2 w-2 rounded-full bg-white" />
@@ -279,14 +355,6 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
               </div>
               <div className="flex flex-wrap gap-2">
                 <div className="flex flex-wrap gap-1.5">
-                  <Button 
-                    size="sm" 
-                    variant={displayStatus === 'upcoming' && !isToday && !isTomorrow ? 'default' : 'outline'} 
-                    onClick={() => updateMatchStatus(match.id, 'upcoming')} 
-                    className="text-xs"
-                  >
-                    Upcoming
-                  </Button>
                   <Button 
                     size="sm" 
                     variant={isToday && match.status === 'upcoming' ? 'default' : 'outline'} 
@@ -343,38 +411,38 @@ export const MatchList = ({ matches, onUpdate, onGoLive }: MatchListProps) => {
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-emerald-300/30 bg-gradient-to-br from-emerald-500 via-green-600 to-teal-700 p-4 text-white shadow-md">
+            <div className="grid flex-1 content-start gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-emerald-400/60 bg-transparent p-4 text-foreground shadow-md">
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Team 1</p>
-                    <h4 className="truncate text-lg font-bold">{match.team1_name}</h4>
-                    <p className="mt-1 text-xs text-white/80">Captain: {match.team1_leader || "—"}</p>
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Team 1</p>
+                    <h4 className="break-words text-lg font-bold leading-tight">{match.team1_name}</h4>
+                    <p className="mt-1 text-xs text-muted-foreground">Captain: {match.team1_leader || "—"}</p>
                   </div>
-                  <div className="shrink-0 rounded-xl border border-white/20 bg-black/15 px-3 py-1.5 text-center">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">Score</p>
+                  <div className="shrink-0 rounded-xl border border-border bg-muted/30 px-3 py-1.5 text-center">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Score</p>
                     <p className="text-2xl font-black leading-none">{match.team1_score ?? 0}</p>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 2xl:grid-cols-2">
                   <MatchPlayerPortrait name={match.team1_player1_name} photo={match.team1_player1_photo} role="Player 1" />
                   <MatchPlayerPortrait name={match.team1_player2_name} photo={match.team1_player2_photo} role="Player 2" />
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-orange-300/30 bg-gradient-to-br from-amber-500 via-orange-600 to-rose-600 p-4 text-white shadow-md">
+              <div className="rounded-2xl border border-orange-400/60 bg-transparent p-4 text-foreground shadow-md">
                 <div className="mb-3 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">Team 2</p>
-                    <h4 className="truncate text-lg font-bold">{match.team2_name}</h4>
-                    <p className="mt-1 text-xs text-white/80">Captain: {match.team2_leader || "—"}</p>
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Team 2</p>
+                    <h4 className="break-words text-lg font-bold leading-tight">{match.team2_name}</h4>
+                    <p className="mt-1 text-xs text-muted-foreground">Captain: {match.team2_leader || "—"}</p>
                   </div>
-                  <div className="shrink-0 rounded-xl border border-white/20 bg-black/15 px-3 py-1.5 text-center">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">Score</p>
+                  <div className="shrink-0 rounded-xl border border-border bg-muted/30 px-3 py-1.5 text-center">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Score</p>
                     <p className="text-2xl font-black leading-none">{match.team2_score ?? 0}</p>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2 2xl:grid-cols-2">
                   <MatchPlayerPortrait name={match.team2_player1_name} photo={match.team2_player1_photo} role="Player 1" />
                   <MatchPlayerPortrait name={match.team2_player2_name} photo={match.team2_player2_photo} role="Player 2" />
                 </div>

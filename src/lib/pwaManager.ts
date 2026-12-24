@@ -42,10 +42,13 @@ export async function registerPWA() {
       });
     });
 
-    // Handle controller change
+    let hasControlledPage = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      console.log('Service Worker controller changed');
-      window.location.reload();
+      if (hasControlledPage) {
+        window.location.reload();
+        return;
+      }
+      hasControlledPage = true;
     });
 
   } catch (error) {

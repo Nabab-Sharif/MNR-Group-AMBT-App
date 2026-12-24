@@ -2,7 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { User, Trophy, ChevronLeft, ChevronRight } from "lucide-react";
-import { formatTimeToTwelveHour } from "@/lib/utils";
+import { formatTimeToTwelveHour, getLocalDateKey } from "@/lib/utils";
+import { readOfflineCache, writeOfflineCache } from "@/lib/offlineCache";
 import { LiveScoreboard } from "./LiveScoreboard";
 import logo from "@/assets/logo.jpg";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -70,6 +71,7 @@ export const EnhancedMatchSlideshow = () => {
   
   // Use ref to track slideFilter in subscription callback without re-creating subscription
   const slideFilterRef = useRef<string>('winners-all');
+  const cachedSlideKeysRef = useRef(new Set<string>());
   
   useEffect(() => {
     slideFilterRef.current = slideFilter;
@@ -95,19 +97,29 @@ export const EnhancedMatchSlideshow = () => {
   useEffect(() => {
     const fetchTodayWinnerGroups = async () => {
       try {
-        const today = new Date().toISOString().split('T')[0];
-        const { data } = await supabase
+        const today = getLocalDateKey();
+        const cacheKey = `today-winner-groups:${today}`;
+        const cachedGroups = await readOfflineCache<string[]>(cacheKey);
+        if (cachedGroups) setTodayWinnerGroups(cachedGroups);
+
+        const { data, error } = await supabase
           .from('matches')
           .select('group_name')
           .eq('date', today)
           .eq('status', 'completed')
           .not('winner', 'is', null);
+
+        if (error) {
+          console.error("Could not refresh today's winner groups.", error);
+          return;
+        }
         
         if (data) {
           const uniqueGroups = Array.from(
             new Set(data.map((m: any) => m.group_name).filter(Boolean))
           ).sort() as string[];
           setTodayWinnerGroups(uniqueGroups);
+          void writeOfflineCache(cacheKey, uniqueGroups);
         }
       } catch (err) {
         console.error('Error fetching today winner groups:', err);
@@ -115,7 +127,7 @@ export const EnhancedMatchSlideshow = () => {
     };
     
     fetchTodayWinnerGroups();
-    const interval = setInterval(fetchTodayWinnerGroups, 3000); // Check every 3 seconds
+    const interval = setInterval(fetchTodayWinnerGroups, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -123,18 +135,28 @@ export const EnhancedMatchSlideshow = () => {
   useEffect(() => {
     const fetchTodayAllGroups = async () => {
       try {
-        const today = new Date().toISOString().split('T')[0];
-        const { data } = await supabase
+        const today = getLocalDateKey();
+        const cacheKey = `today-all-groups:${today}`;
+        const cachedGroups = await readOfflineCache<string[]>(cacheKey);
+        if (cachedGroups) setTodayAllGroups(cachedGroups);
+
+        const { data, error } = await supabase
           .from('matches')
           .select('group_name')
           .eq('date', today)
           .in('status', ['upcoming', 'live', 'completed']);
+
+        if (error) {
+          console.error("Could not refresh today's groups.", error);
+          return;
+        }
         
         if (data) {
           const uniqueGroups = Array.from(
             new Set(data.map((m: any) => m.group_name).filter(Boolean))
           ).sort() as string[];
           setTodayAllGroups(uniqueGroups);
+          void writeOfflineCache(cacheKey, uniqueGroups);
         }
       } catch (err) {
         console.error('Error fetching today all groups:', err);
@@ -142,7 +164,7 @@ export const EnhancedMatchSlideshow = () => {
     };
     
     fetchTodayAllGroups();
-    const interval = setInterval(fetchTodayAllGroups, 3000); // Check every 3 seconds
+    const interval = setInterval(fetchTodayAllGroups, 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -168,59 +190,75 @@ export const EnhancedMatchSlideshow = () => {
   // Check if today has any upcoming matches or any completed matches
   useEffect(() => {
     const checkTodayData = async () => {
-      const today = new Date().toISOString().split('T')[0];
-      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
-      
-      // Get today's upcoming OR live matches
-      const { data: upcomingData } = await supabase
-        .from("matches")
-        .select("*")
-        .in("status", ["upcoming", "live"])
-        .eq("date", today);
-      
-      // Get today's completed matches
-      const { data: completedData } = await supabase
-        .from("matches")
-        .select("*")
-        .eq("status", "completed")
-        .eq("date", today);
-      
-      const hasUpcoming = upcomingData && upcomingData.length > 0;
-      const hasCompleted = completedData && completedData.length > 0;
-      const hasAnyToday = hasUpcoming || hasCompleted;
-      
-      setTodayDataExists(hasAnyToday);
-      setTodayUpcomingData(upcomingData || []);
-      
-      // Auto-switch behavior on initial load and during operation:
-      // Don't auto-switch if a custom group filter is active
-      const isCustomGroupFilter = slideFilter.startsWith('winners-') && slideFilter !== 'winners-all' && slideFilter !== 'winners';
-      if (isCustomGroupFilter) return;
-      
-      // Auto-switch behavior:
-      if (hasUpcoming) {
-        // Today has upcoming/live matches - show today's matches
-        if (slideFilter !== 'today' && !slideFilter.startsWith('today-')) {
-          setSlideFilter('today');
-          setWinnerDate(null);
+      const today = getLocalDateKey();
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = getLocalDateKey(yesterdayDate);
+      const cacheKey = `today-summary:${today}`;
+      const applyTodayData = (upcoming: Match[], completed: Match[]) => {
+        const hasUpcoming = upcoming.length > 0;
+        const hasCompleted = completed.length > 0;
+        const hasAnyToday = hasUpcoming || hasCompleted;
+
+        setTodayDataExists(hasAnyToday);
+        setTodayUpcomingData(upcoming);
+
+        const activeFilter = slideFilterRef.current;
+        const isCustomGroupFilter = activeFilter.startsWith('winners-') && activeFilter !== 'winners-all';
+        if (isCustomGroupFilter) return;
+
+        if (hasUpcoming) {
+          if (activeFilter !== 'today' && !activeFilter.startsWith('today-')) {
+            setSlideFilter('today');
+            setWinnerDate(null);
+            setCurrentIndex(0);
+          }
+        } else if (hasCompleted) {
+          setSlideFilter('winners');
+          setWinnerDate(today);
+          setCurrentIndex(0);
+        } else if (activeFilter === 'today' || activeFilter.startsWith('today-')) {
+          setSlideFilter('winners');
+          setWinnerDate(yesterday);
           setCurrentIndex(0);
         }
-      } else if (hasCompleted && !hasUpcoming) {
-        // All today's matches are completed - show today's winners
-        setSlideFilter('winners');
-        setWinnerDate(today);
-        setCurrentIndex(0);
-      } else if (!hasAnyToday && (slideFilter === 'today' || slideFilter.startsWith('today-'))) {
-        // No matches today - switch to general winners showing yesterday's winners
-        setSlideFilter('winners');
-        setWinnerDate(yesterday);
-        setCurrentIndex(0);
+      };
+
+      const cachedSummary = await readOfflineCache<{ upcoming: Match[]; completed: Match[] }>(cacheKey);
+      if (cachedSummary) {
+        applyTodayData(cachedSummary.upcoming, cachedSummary.completed);
       }
+
+      const [upcomingResult, completedResult] = await Promise.all([
+        supabase
+          .from("matches")
+          .select("*")
+          .in("status", ["upcoming", "live"])
+          .eq("date", today),
+        supabase
+          .from("matches")
+          .select("*")
+          .eq("status", "completed")
+          .eq("date", today),
+      ]);
+
+      if (upcomingResult.error || completedResult.error) {
+        console.error(
+          "Could not refresh today's slideshow matches; keeping cached data if available.",
+          upcomingResult.error || completedResult.error
+        );
+        return;
+      }
+
+      const upcoming = (upcomingResult.data || []) as Match[];
+      const completed = (completedResult.data || []) as Match[];
+      applyTodayData(upcoming, completed);
+      void writeOfflineCache(cacheKey, { upcoming, completed });
     };
     
     checkTodayData();
     
-    const interval = setInterval(checkTodayData, 5000); // Check every 5 seconds
+    const interval = setInterval(checkTodayData, 15000);
     return () => clearInterval(interval);
   }, [slideFilter, dualLiveEnabled]);
 
@@ -237,20 +275,38 @@ export const EnhancedMatchSlideshow = () => {
 
   useEffect(() => {
     const fetchSlides = async () => {
-      const today = new Date().toISOString().split('T')[0];
-      const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
-      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+      const today = getLocalDateKey();
+      const tomorrowDate = new Date();
+      tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+      const tomorrow = getLocalDateKey(tomorrowDate);
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterday = getLocalDateKey(yesterdayDate);
+      const cacheKey = `slideshow:${today}:${slideFilter}:${winnerDate || "auto"}`;
+
+      if (!cachedSlideKeysRef.current.has(cacheKey)) {
+        cachedSlideKeysRef.current.add(cacheKey);
+        const cachedSlides = await readOfflineCache<Match[]>(cacheKey);
+        if (cachedSlides) setSlides(cachedSlides);
+      }
 
       // Fetch all available groups from all matches
-      const { data: allMatches } = await supabase
+      const { data: allMatches, error: groupsError } = await supabase
         .from("matches")
         .select("group_name");
 
+      if (groupsError) {
+        console.error("Could not refresh slideshow groups.", groupsError);
+      }
       if (allMatches) {
         const uniqueGroups = Array.from(
           new Set(allMatches.map((m: any) => m.group_name).filter(Boolean))
         ).sort() as string[];
         setAvailableGroups(uniqueGroups);
+        void writeOfflineCache("slideshow:groups", uniqueGroups);
+      } else {
+        const cachedGroups = await readOfflineCache<string[]>("slideshow:groups");
+        if (cachedGroups) setAvailableGroups(cachedGroups);
       }
 
       let query = supabase
@@ -278,7 +334,9 @@ export const EnhancedMatchSlideshow = () => {
         // Show winners for the specific date (`winnerDate`) or determine the best date:
         // - If `winnerDate` is explicitly set use it
         // - Otherwise, prefer today if there are completed matches today, else show yesterday
-        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterday = getLocalDateKey(yesterdayDate);
         let dateToShow = winnerDate || null;
         if (!dateToShow) {
           const { data: completedToday } = await supabase
@@ -300,7 +358,9 @@ export const EnhancedMatchSlideshow = () => {
         // Handle dynamic 'winners-[GroupName]' filters like 'winners-B>A'
         const groupName = slideFilter.replace('winners-', '');
         // Show winners for the selected group (specific date or today)
-        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+        const yesterdayDate = new Date();
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+        const yesterday = getLocalDateKey(yesterdayDate);
         let dateToShow = winnerDate || null;
         if (!dateToShow) {
           const { data: completedToday } = await supabase
@@ -327,7 +387,11 @@ export const EnhancedMatchSlideshow = () => {
         query = query.eq("status", "completed").eq("group_name", "B").eq("date", today).not("winner", "is", null);
       }
 
-      const { data } = await query;
+      const { data, error } = await query;
+      if (error) {
+        console.error("Could not refresh slideshow matches; keeping cached slides if available.", error);
+        return;
+      }
       
       if (data) {
         let slidesData = data as Match[];
@@ -410,8 +474,10 @@ export const EnhancedMatchSlideshow = () => {
 
         setSlides(slidesData);
         setCurrentIndex(0);
+        void writeOfflineCache(cacheKey, slidesData);
       } else {
         setSlides([]);
+        void writeOfflineCache<Match[]>(cacheKey, []);
       }
     };
 
@@ -422,7 +488,7 @@ export const EnhancedMatchSlideshow = () => {
           // If we already have two, nothing to do
           if (todayUpcomingData.length >= 2) return;
 
-          const today = new Date().toISOString().split('T')[0];
+          const today = getLocalDateKey();
           const { data: extra } = await supabase
             .from('matches')
             .select('*')
@@ -454,8 +520,10 @@ export const EnhancedMatchSlideshow = () => {
         },
         async (payload: any) => {
           try {
-            const today = new Date().toISOString().split('T')[0];
-            const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+            const today = getLocalDateKey();
+            const yesterdayDate = new Date();
+            yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+            const yesterday = getLocalDateKey(yesterdayDate);
 
             // If the realtime payload indicates an inserted/updated completed match for today,
             // force showing today's winners (this replaces previous-day winners)
@@ -625,9 +693,6 @@ export const EnhancedMatchSlideshow = () => {
   if (slideFilter === 'today' && dualLiveEnabled) {
     const liveMatches = todayUpcomingData.slice(0, 2);
 
-    // Debug: ensure we attempted to fetch enough matches
-    console.debug('[EnhancedMatchSlideshow] Dual Live enabled, todayUpcomingData count:', todayUpcomingData.length, 'liveMatches count:', liveMatches.length, 'slideFilter:', slideFilter, 'dualLiveEnabled:', dualLiveEnabled);
-
     return (
       <div id="enhanced-slideshow" className="w-full">
         {filterButtons}
@@ -685,7 +750,7 @@ export const EnhancedMatchSlideshow = () => {
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="w-3/4 h-3/4 rounded-full overflow-hidden flex items-center justify-center">
           {photo ? (
-            <img src={photo} alt={name} className="w-full h-full object-cover rounded-full" />
+            <img src={photo} alt={name} loading="lazy" decoding="async" className="w-full h-full object-cover rounded-full" />
           ) : (
             <div className="w-full h-full bg-muted flex items-center justify-center rounded-full">
               <User className="h-8 w-8 sm:h-12 sm:w-12 text-muted-foreground/70" />
@@ -709,7 +774,7 @@ export const EnhancedMatchSlideshow = () => {
           <div className="flex justify-center">
             <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 flex items-center justify-center ${isWhiteTheme ? 'border-blue-400/50 bg-blue-50' : 'border-primary/50 bg-muted'}`}>
               {playerPhoto ? (
-                <img src={playerPhoto} alt={playerName} className="w-full h-full object-cover" />
+                <img src={playerPhoto} alt={playerName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               ) : (
                 <User className={`h-6 w-6 sm:h-8 sm:w-8 ${isWhiteTheme ? 'text-blue-400/70' : 'text-muted-foreground/70'}`} />
               )}
@@ -729,7 +794,7 @@ export const EnhancedMatchSlideshow = () => {
         <div className="flex justify-center">
           <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 flex items-center justify-center shadow-lg ${isWhiteTheme ? 'border-orange-400/50 bg-orange-50 shadow-orange-400/30' : 'border-accent/50 bg-muted shadow-accent/30'}`}>
             {playerPhoto ? (
-              <img src={playerPhoto} alt={playerName} className="w-full h-full object-cover" />
+              <img src={playerPhoto} alt={playerName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
             ) : (
               <User className={`h-6 w-6 sm:h-8 sm:w-8 ${isWhiteTheme ? 'text-orange-400/70' : 'text-muted-foreground/70'}`} />
             )}

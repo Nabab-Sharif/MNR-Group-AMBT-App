@@ -1,5 +1,8 @@
+import { QRCodeSVG } from "qrcode.react";
+
 export const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const websiteUrl = typeof window === "undefined" ? "/" : `${window.location.origin}/`;
 
   return (
     <footer className="w-full bg-card border-t border-primary/20 mt-auto">
@@ -14,6 +17,25 @@ export const Footer = () => {
 
           {/* Content */}
           <div className="relative z-10 space-y-6">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <h2 className="text-sm font-semibold text-foreground">Open this website on your phone</h2>
+              <a
+                href={websiteUrl}
+                aria-label="Open the tournament website"
+                className="rounded-2xl bg-white p-2 shadow-lg"
+              >
+                <QRCodeSVG
+                  value={websiteUrl}
+                  size={152}
+                  level="M"
+                  title="QR code linking to this website"
+                />
+              </a>
+              <p className="text-xs text-muted-foreground">
+                Scan this QR code with your phone camera to open the website.
+              </p>
+            </div>
+
             {/* Development Information */}
             <div className="space-y-4 sm:space-y-0 sm:flex sm:items-center sm:justify-center sm:gap-2 sm:flex-wrap">
               {/* Developed By */}

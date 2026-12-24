@@ -35,7 +35,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(
     () => localStorage.getItem(CREATE_MATCH_DIALOG_STORAGE_KEY) === "true"
   );
-  const [filter, setFilter] = useState<"live" | "upcoming" | "today" | "tomorrow" | "completed">("live");
+  const [filter, setFilter] = useState<"live" | "today" | "tomorrow" | "completed">("live");
   const [groupFilter, setGroupFilter] = useState<string>("all");
   const [availableGroups, setAvailableGroups] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'matches' | 'slides' | 'data'>('matches');
@@ -92,10 +92,6 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
 
     if (filter === "live") {
       query = query.eq("status", "live");
-    } else if (filter === "upcoming") {
-      query = query.eq("status", "upcoming")
-        .neq("date", today)
-        .neq("date", tomorrow);
     } else if (filter === "today") {
       query = query.eq("status", "upcoming")
         .eq("date", today);
@@ -268,9 +264,6 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
   tomorrowDate.setDate(tomorrowDate.getDate() + 1);
   const tomorrowKey = getLocalDateKey(tomorrowDate);
   const liveCount = allMatches.filter(m => m.status === 'live').length;
-  const upcomingCount = allMatches.filter(m =>
-    m.status === 'upcoming' && m.date !== todayKey && m.date !== tomorrowKey
-  ).length;
   const todayCount = allMatches.filter(m =>
     m.status === 'upcoming' && m.date === todayKey
   ).length;
@@ -333,7 +326,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-blue-500">{stats.matches}</div>
-              <div className="text-xs text-muted-foreground">Matches</div>
+              <div className="text-xs text-muted-foreground">Sets</div>
             </div>
             <div className="text-center">
               <div className="text-3xl font-bold text-red-500">{stats.live}</div>
@@ -346,7 +339,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
         <div className="flex gap-2 mb-6 border-b border-border pb-2">
           <NavLink 
             icon={Users} 
-            label="Matches" 
+            label="Sets" 
             active={activeTab === 'matches'}
             onClick={() => setActiveTab('matches')}
           />
@@ -437,12 +430,6 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
                   {liveCount} Go Live
                 </Button>
                 <Button
-                  variant={filter === "upcoming" ? "default" : "outline"}
-                  onClick={() => setFilter("upcoming")}
-                >
-                  {upcomingCount} Upcoming
-                </Button>
-                <Button
                   variant={filter === "today" ? "default" : "outline"}
                   onClick={() => setFilter("today")}
                 >
@@ -483,6 +470,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
               </div>
               <MatchList 
                 matches={matches} 
+                sequenceMatches={allMatches}
                 onUpdate={fetchMatches}
                 onGoLive={(match) => setWelcomeMatch(match)}
               />

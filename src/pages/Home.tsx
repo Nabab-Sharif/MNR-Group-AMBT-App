@@ -15,6 +15,9 @@ import { Footer } from "@/components/Footer";
 import TodayWinners from "@/components/TodayWinners";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { announceLiveMatchStart } from "@/lib/voiceAnnouncement";
+import { readOfflineCache, writeOfflineCache } from "@/lib/offlineCache";
+
+const HOME_MATCHES_CACHE_KEY = "home:matches";
 
 const Home = () => {
   const navigate = useNavigate();
@@ -57,28 +60,43 @@ const Home = () => {
   }, [fullscreenMatch]);
 
   useEffect(() => {
-    // Fetch all matches
+    let disposed = false;
+    let networkDataReceived = false;
+
+    const applyMatches = (data: any[]) => {
+      setAllMatches(data);
+      const currentLiveMatches = data.filter(match => match.status === "live");
+      setLiveMatches(currentLiveMatches);
+      if (currentLiveMatches.length > 0) {
+        setLiveMatch(currentLiveMatches[0]);
+        setCurrentLiveIndex(0);
+      }
+    };
+
+    void readOfflineCache<any[]>(HOME_MATCHES_CACHE_KEY).then((cachedMatches) => {
+      if (!disposed && !networkDataReceived && cachedMatches) {
+        applyMatches(cachedMatches);
+      }
+    });
+
     const fetchMatches = async () => {
-      const { data: allData } = await supabase
+      const { data: allData, error } = await supabase
         .from("matches")
         .select("*")
         .order("date", { ascending: true });
 
-      if (allData) {
-        setAllMatches(allData);
-
-        // Get all live matches
-        const liveMatches = allData.filter(m => m.status === 'live');
-        setLiveMatches(liveMatches);
-
-        if (liveMatches.length > 0) {
-          setLiveMatch(liveMatches[0]);
-          setCurrentLiveIndex(0);
-        }
+      if (error) {
+        console.error("Could not refresh home matches; keeping cached data if available.", error);
+        return;
       }
+
+      networkDataReceived = true;
+      const freshMatches = allData || [];
+      if (!disposed) applyMatches(freshMatches);
+      void writeOfflineCache(HOME_MATCHES_CACHE_KEY, freshMatches);
     };
 
-    fetchMatches();
+    void fetchMatches();
 
     // Subscribe to realtime updates
     const channel = supabase
@@ -104,6 +122,7 @@ const Home = () => {
       .subscribe();
 
     return () => {
+      disposed = true;
       supabase.removeChannel(channel);
     };
   }, []);
