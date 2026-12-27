@@ -627,64 +627,93 @@ export const EnhancedMatchSlideshow = () => {
   };
 
   const filterButtons = (
-    <div className="flex gap-2 justify-center mb-4 flex-wrap">
+    <div className="flex flex-col md:flex-row gap-2 justify-center mb-4">
       {/* Today Filters */}
-      <div className="flex gap-2 items-center flex-wrap">
-        <span className="text-xs font-semibold text-muted-foreground mr-2">Today:</span>
-        {todayDataExists && (
-          <Button
-            variant={slideFilter === 'today' ? 'default' : 'outline'}
-            onClick={() => setSlideFilter('today')}
-            size="sm"
-            className={slideFilter === 'today' ? 'bg-green-600 hover:bg-green-700' : ''}
-          >
-            All Today
-          </Button>
-        )}
-        
-        {/* Dynamic Today Group buttons - show only today's groups */}
-        {todayAllGroups.map((groupName) => (
-          <Button
-            key={`today-${groupName}`}
-            variant={slideFilter === `today-${groupName}` ? 'default' : 'outline'}
-            onClick={() => setSlideFilter(`today-${groupName}`)}
-            size="sm"
-            className={slideFilter === `today-${groupName}` ? 'bg-green-600 hover:bg-green-700' : ''}
-          >
-            {groupName}
-          </Button>
-        ))}
+      <div className="flex gap-2 items-center justify-center flex-wrap">
+        <span className="text-xs font-semibold text-muted-foreground">Today:</span>
+        <select
+          aria-label="Select today's slideshow group"
+          value={
+            slideFilter === "today" ||
+            (slideFilter.startsWith("today-") && !slideFilter.includes("winners"))
+              ? slideFilter
+              : ""
+          }
+          onChange={(event) => setSlideFilter(event.target.value)}
+          className="md:hidden h-9 w-[150px] rounded-md border border-green-600/50 bg-background px-2 text-xs text-foreground"
+        >
+          <option value="" disabled>Select group</option>
+          {todayDataExists && <option value="today">All Today</option>}
+          {todayAllGroups.map((groupName) => (
+            <option key={`today-${groupName}`} value={`today-${groupName}`}>
+              {groupName}
+            </option>
+          ))}
+        </select>
+        <div className="hidden md:flex gap-2 items-center flex-wrap">
+          {todayDataExists && (
+            <Button
+              variant={slideFilter === 'today' ? 'default' : 'outline'}
+              onClick={() => setSlideFilter('today')}
+              size="sm"
+              className={slideFilter === 'today' ? 'bg-green-600 hover:bg-green-700' : ''}
+            >
+              All Today
+            </Button>
+          )}
+          {todayAllGroups.map((groupName) => (
+            <Button
+              key={`today-${groupName}`}
+              variant={slideFilter === `today-${groupName}` ? 'default' : 'outline'}
+              onClick={() => setSlideFilter(`today-${groupName}`)}
+              size="sm"
+              className={slideFilter === `today-${groupName}` ? 'bg-green-600 hover:bg-green-700' : ''}
+            >
+              {groupName}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {/* Winners Filters */}
-      <div className="flex gap-2 items-center flex-wrap">
-        <span className="text-xs font-semibold text-muted-foreground mr-2">Winners:</span>
-        <Button
-          key="winners-all"
-          variant={slideFilter === 'winners-all' ? 'default' : 'outline'}
-          onClick={() => setSlideFilter('winners-all')}
-          size="sm"
-          className={slideFilter === 'winners-all' ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
+      <div className="flex gap-2 items-center justify-center flex-wrap">
+        <span className="text-xs font-semibold text-muted-foreground">Winners:</span>
+        <select
+          aria-label="Select winners slideshow group"
+          value={slideFilter.startsWith("winners-") ? slideFilter : ""}
+          onChange={(event) => setSlideFilter(event.target.value)}
+          className="md:hidden h-9 w-[150px] rounded-md border border-yellow-600/50 bg-background px-2 text-xs text-foreground"
         >
-          🏆 All Winners
-        </Button>
-
-        
-
-        
-
-        {/* Dynamic Group Winners buttons - show only today's winner groups */}
-        {todayWinnerGroups.map((groupName) => (
+          <option value="" disabled>Select group</option>
+          <option value="winners-all">🏆 All Winners</option>
+          {todayWinnerGroups.map((groupName) => (
+            <option key={`winners-${groupName}`} value={`winners-${groupName}`}>
+              🏆 {groupName}
+            </option>
+          ))}
+        </select>
+        <div className="hidden md:flex gap-2 items-center flex-wrap">
           <Button
-            key={`winners-${groupName}`}
-            variant={slideFilter === `winners-${groupName}` ? 'default' : 'outline'}
-            onClick={() => setSlideFilter(`winners-${groupName}`)}
+            key="winners-all"
+            variant={slideFilter === 'winners-all' ? 'default' : 'outline'}
+            onClick={() => setSlideFilter('winners-all')}
             size="sm"
-            className={slideFilter === `winners-${groupName}` ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
+            className={slideFilter === 'winners-all' ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
           >
-            🏆 {groupName}
+            🏆 All Winners
           </Button>
-        ))}
+          {todayWinnerGroups.map((groupName) => (
+            <Button
+              key={`winners-${groupName}`}
+              variant={slideFilter === `winners-${groupName}` ? 'default' : 'outline'}
+              onClick={() => setSlideFilter(`winners-${groupName}`)}
+              size="sm"
+              className={slideFilter === `winners-${groupName}` ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
+            >
+              🏆 {groupName}
+            </Button>
+          ))}
+        </div>
       </div>
     </div>
   );

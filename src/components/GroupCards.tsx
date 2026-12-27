@@ -150,37 +150,23 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
           <div
             key={groupName}
             onClick={() => navigate(`/group/${groupName}`)}
-            className="relative group cursor-pointer overflow-hidden rounded-2xl transition-all duration-300 hover:scale-105 hover:-translate-y-1 transform"
+            className="relative cursor-pointer overflow-hidden rounded-2xl"
           >
-            {/* Decorative background elements */}
-            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <div className="absolute -top-40 -right-40 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl"></div>
-              <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl"></div>
-            </div>
-
             {/* Card with Footer-inspired Design */}
-            <div className="relative p-6 bg-card border border-primary/30 rounded-2xl transition-all duration-300 hover:border-primary/80 hover:shadow-lg hover:shadow-primary/30 group-hover:bg-card/80">
+            <div className="relative p-6 bg-card border border-primary/30 rounded-2xl">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-2xl font-bold text-primary group-hover:text-primary/80 transition-all duration-300">
+                <h3 className="text-2xl font-bold text-primary">
                   {groupName}
                 </h3>
-                <Badge variant="secondary" className="bg-cyan-600/30 border border-cyan-400/50 text-cyan-300 group-hover:bg-cyan-600/50 group-hover:border-cyan-400/80 transition-all duration-300">Total Group Sets: {groupMatches.length} </Badge>
+                <Badge variant="secondary" className="bg-cyan-600/30 border border-cyan-400/50 text-cyan-300">Total Group Sets: {groupMatches.length} </Badge>
               </div>
               <div className="space-y-3">
-                {groupMatches.slice(0, 3).map((match: any, index: number) => {
-                  // Define different colored borders for each match
-                  const borderColors = [
-                    'hover:border-cyan-400/80 hover:shadow-cyan-500/30',
-                    'hover:border-blue-400/80 hover:shadow-blue-500/30',
-                    'hover:border-purple-400/80 hover:shadow-purple-500/30'
-                  ];
-                  const borderColor = borderColors[index % borderColors.length];
-
+                {groupMatches.slice(0, 3).map((match: any) => {
                   return (
-                    <div key={match.id} className={`p-3 bg-card/50 hover:bg-card rounded-lg space-y-2 transition-all duration-200 cursor-default border border-primary/20 ${borderColor} hover:shadow-lg`}>
+                    <div key={match.id} className="p-3 bg-card/50 rounded-lg space-y-2 cursor-default border border-primary/20">
                       <div className="flex justify-between items-center text-sm gap-2">
                         <div className="flex-1 text-center">
-                          <span className="font-semibold text-foreground hover:text-primary transition-colors block">{match.team1_name}</span>
+                          <span className="font-semibold text-foreground block">{match.team1_name}</span>
                           <span className="text-lg font-bold text-primary">{match.team1_score ?? 0}</span>
                           {match.status === 'completed' && (
                             <span className={`text-xs font-semibold block ${match.team1_score > match.team2_score ? 'text-green-400' : 'text-red-400'}`}>
@@ -188,11 +174,11 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                             </span>
                           )}
                         </div>
-                        <span className="bg-gradient-to-r from-primary to-accent text-primary-foreground font-bold text-xs px-2 py-1 rounded-lg shadow-lg hover:shadow-xl transition-all">
+                        <span className="bg-gradient-to-r from-primary to-accent text-primary-foreground font-bold text-xs px-2 py-1 rounded-lg shadow-lg">
                           VS
                         </span>
                         <div className="flex-1 text-center">
-                          <span className="font-semibold text-white/90 hover:text-cyan-300 transition-colors block">{match.team2_name}</span>
+                          <span className="font-semibold text-white/90 block">{match.team2_name}</span>
                           <span className="text-lg font-bold text-cyan-300">{match.team2_score ?? 0}</span>
                           {match.status === 'completed' && (
                             <span className={`text-xs font-semibold block ${match.team2_score > match.team1_score ? 'text-green-400' : 'text-red-400'}`}>
@@ -226,7 +212,7 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                               matchId: match.id
                             });
                           }}
-                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer hover:ring-3 hover:ring-cyan-400 transition-all duration-200 hover:scale-125 hover:shadow-lg shadow-cyan-500/20"
+                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer shadow-cyan-500/20"
                         >
                           {match.team1_player1_photo ? (
                             <img src={match.team1_player1_photo} alt={match.team1_player1_name} className="w-full h-full object-cover" />
@@ -245,7 +231,7 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                               matchId: match.id
                             });
                           }}
-                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer hover:ring-3 hover:ring-cyan-400 transition-all duration-200 hover:scale-125 hover:shadow-lg shadow-cyan-500/20"
+                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer shadow-cyan-500/20"
                         >
                           {match.team1_player2_photo ? (
                             <img src={match.team1_player2_photo} alt={match.team1_player2_name} className="w-full h-full object-cover" />
@@ -266,7 +252,7 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                               matchId: match.id
                             });
                           }}
-                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer hover:ring-3 hover:ring-cyan-400 transition-all duration-300 hover:scale-150 hover:shadow-lg hover:shadow-cyan-500/50 hover:-translate-y-1"
+                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer"
                         >
                           {match.team2_player1_photo ? (
                             <img src={match.team2_player1_photo} alt={match.team2_player1_name} className="w-full h-full object-cover" />
@@ -285,7 +271,7 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                             matchId: match.id
                           });
                         }}
-                        className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer hover:ring-3 hover:ring-cyan-400 transition-all duration-200 hover:scale-125 hover:shadow-lg shadow-cyan-500/20"
+                        className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer shadow-cyan-500/20"
                       >
                         {match.team2_player2_photo ? (
                           <img src={match.team2_player2_photo} alt={match.team2_player2_name} className="w-full h-full object-cover" />

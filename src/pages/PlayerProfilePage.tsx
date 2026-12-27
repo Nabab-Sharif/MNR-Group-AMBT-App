@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Trophy, Target, TrendingUp, Calendar, User, Building2, MapPin, Zap, Award } from "lucide-react";
-import { Footer } from "@/components/Footer";
 
 interface PlayerStats {
   name: string;
@@ -35,9 +34,11 @@ export default function PlayerProfilePage() {
   const [historyFilter, setHistoryFilter] = useState<HistoryFilter>(null);
 
   useEffect(() => {
-    const fetchPlayerStats = async () => {
-      if (!playerName) return;
+    if (!playerName) return;
 
+    let active = true;
+    setLoading(true);
+    const fetchPlayerStats = async () => {
       const decodedName = decodeURIComponent(playerName);
 
       // Fetch all matches where this player participated
@@ -47,13 +48,18 @@ export default function PlayerProfilePage() {
         .or(`team1_player1_name.eq.${decodedName},team1_player2_name.eq.${decodedName},team2_player1_name.eq.${decodedName},team2_player2_name.eq.${decodedName}`);
 
       if (error) {
-        console.error('Error fetching player stats:', error);
-        setLoading(false);
+        if (active) {
+          console.error('Error fetching player stats:', error);
+          setLoading(false);
+        }
         return;
       }
 
       if (!matches || matches.length === 0) {
-        setLoading(false);
+        if (active) {
+          setPlayer(null);
+          setLoading(false);
+        }
         return;
       }
 
@@ -123,22 +129,42 @@ export default function PlayerProfilePage() {
         });
       });
 
-      setPlayer({
-        name: decodedName,
-        photo,
-        department,
-        unit,
-        total_score: totalScore,
-        matches_played: matches.length,
-        matches_won: matchesWon,
-        matches_lost: matchesLost,
-        matchHistory: matchHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-      });
-
-      setLoading(false);
+      if (active) {
+        setPlayer({
+          name: decodedName,
+          photo,
+          department,
+          unit,
+          total_score: totalScore,
+          matches_played: matches.length,
+          matches_won: matchesWon,
+          matches_lost: matchesLost,
+          matchHistory: matchHistory.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        });
+        setLoading(false);
+      }
     };
 
-    fetchPlayerStats();
+    void fetchPlayerStats();
+    const channel = supabase
+      .channel(`player-matches:${encodeURIComponent(playerName)}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "matches" },
+        () => {
+          void fetchPlayerStats();
+        }
+      )
+      .subscribe((status, error) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Player matches realtime subscription failed:", error || status);
+        }
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, [playerName]);
 
   if (loading) {
@@ -218,7 +244,7 @@ export default function PlayerProfilePage() {
       {/* Header - Full Width */}
       <div className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-400 text-center py-3 sm:py-4 shadow-2xl relative z-10">
         <h1 className="text-slate-900 font-bold text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide">
-          🏸 ANIS MEMORIAL BADMINTON TOURNAMENT 2025-2026 🏸
+          🏸 ANIS MEMORIAL BADMINTON TOURNAMENT 2026-2027 🏸
         </h1>
       </div>
 
@@ -458,8 +484,6 @@ export default function PlayerProfilePage() {
         </div>
       </div>
       
-      {/* Footer - Full Width */}
-      <Footer />
     </div>
     
   );

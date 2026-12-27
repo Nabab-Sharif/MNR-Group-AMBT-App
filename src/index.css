@@ -879,43 +879,6 @@ All colors MUST be HSL.
 }
 
 
-/* Logo Animation */
-
-@keyframes logo-float-bounce {
-    0%,
-    100% {
-        transform: translateY(0px) scale(1);
-    }
-    25% {
-        transform: translateY(-8px) scale(1.02);
-    }
-    50% {
-        transform: translateY(0px) scale(1);
-    }
-    75% {
-        transform: translateY(-5px) scale(1.01);
-    }
-}
-
-@keyframes logo-glow-pulse {
-    0%,
-    100% {
-        filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.3)) drop-shadow(0 0 4px rgba(16, 185, 129, 0.2));
-    }
-    50% {
-        filter: drop-shadow(0 0 16px rgba(34, 197, 94, 0.6)) drop-shadow(0 0 8px rgba(16, 185, 129, 0.4));
-    }
-}
-
-.animate-logo-float {
-    animation: logo-float-bounce 3s ease-in-out infinite;
-}
-
-.animate-logo-glow {
-    animation: logo-glow-pulse 2s ease-in-out infinite;
-}
-
-
 /* 3D Slide Animations */
 
 @keyframes slide-3d-entrance {

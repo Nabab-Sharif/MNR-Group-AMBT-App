@@ -165,7 +165,7 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
         {/* Tournament Header - Larger */}
         <div className="animate-fade-in text-white">
           <div className="text-base sm:text-lg md:text-xl lg:text-3xl xl:text-4xl font-black tracking-wide">ANIS MEMORIAL BADMINTON TOURNAMENT</div>
-          <div className="text-xs sm:text-sm lg:text-base xl:text-lg text-white/85 mt-0.5">2025-2026 • Organized by MNR Group</div>
+          <div className="text-xs sm:text-sm lg:text-base xl:text-lg text-white/85 mt-0.5">2026-2027 • Organized by MNR Group</div>
         </div>
 
         {/* Congratulations Text with fire glow effect */}

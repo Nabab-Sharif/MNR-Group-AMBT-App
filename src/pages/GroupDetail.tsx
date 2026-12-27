@@ -7,14 +7,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, X, FileSpreadsheet, FileText } from "lucide-react";
 import GroupStandings from "@/components/GroupStandings";
-import { Footer } from "@/components/Footer";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
+import { getBestOfThreePointsByTeam } from "@/lib/utils";
 
 interface TeamStats {
   name: string;
   totalScore: number;
+  winPoints: number;
   wins: number;
   losses: number;
   winRate: string;
@@ -38,10 +37,10 @@ const GroupDetail = () => {
     const team2Key = (m.team2_name || "").toLowerCase().trim();
     
     if (!teamStats[team1Key]) {
-      teamStats[team1Key] = { name: m.team1_name, totalScore: 0, wins: 0, losses: 0, winRate: "0%" };
+      teamStats[team1Key] = { name: m.team1_name, totalScore: 0, winPoints: 0, wins: 0, losses: 0, winRate: "0%" };
     }
     if (!teamStats[team2Key]) {
-      teamStats[team2Key] = { name: m.team2_name, totalScore: 0, wins: 0, losses: 0, winRate: "0%" };
+      teamStats[team2Key] = { name: m.team2_name, totalScore: 0, winPoints: 0, wins: 0, losses: 0, winRate: "0%" };
     }
 
     // Add scores
@@ -61,6 +60,11 @@ const GroupDetail = () => {
     }
   });
 
+  const pointsByTeam = getBestOfThreePointsByTeam(matches);
+  Object.entries(teamStats).forEach(([teamKey, team]) => {
+    team.winPoints = pointsByTeam.get(teamKey) || 0;
+  });
+
   // Calculate win rates
   Object.values(teamStats).forEach((team) => {
     const total = team.wins + team.losses;
@@ -68,9 +72,12 @@ const GroupDetail = () => {
     team.winRate = `${rate}%`;
   });
 
-  // Sort by wins first (descending), then by total score (descending)
+  // Sort by match points first, then by set wins and total score.
   const sortedTeams = Object.values(teamStats).sort((a, b) => {
-    // Primary sort by wins (descending)
+    // Primary sort by match points (descending)
+    if (b.winPoints !== a.winPoints) {
+      return b.winPoints - a.winPoints;
+    }
     if (b.wins !== a.wins) {
       return b.wins - a.wins;
     }
@@ -78,10 +85,11 @@ const GroupDetail = () => {
     return b.totalScore - a.totalScore;
   }); // Show all teams, not limited to 10
 
-  const pointTableHeaders = ["Rank", "Team", "Total Score", "Total Matches", "Sets Won", "Sets Lost", "Win Rate"];
+  const pointTableHeaders = ["Rank", "Team", "Points", "Total Score", "Total Matches", "Sets Won", "Sets Lost", "Win Rate"];
   const pointTableRows = sortedTeams.map((team, index) => [
     index + 1,
     team.name,
+    team.winPoints,
     team.totalScore,
     Math.ceil((team.wins + team.losses) / 3),
     team.wins,
@@ -241,6 +249,7 @@ const GroupDetail = () => {
   };
 
   useEffect(() => {
+    let active = true;
     const fetchGroupMatches = async () => {
       try {
         const { data, error } = await supabase
@@ -250,17 +259,36 @@ const GroupDetail = () => {
           .order("date", { ascending: true });
 
         if (error) throw error;
-        setMatches(data || []);
+        if (active) setMatches(data || []);
       } catch (err) {
-        console.error("Error fetching group matches:", err);
+        if (active) console.error("Error fetching group matches:", err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    if (groupName) {
-      fetchGroupMatches();
-    }
+    if (!groupName) return;
+
+    void fetchGroupMatches();
+    const channel = supabase
+      .channel(`group-matches:${encodeURIComponent(groupName)}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "matches" },
+        () => {
+          void fetchGroupMatches();
+        }
+      )
+      .subscribe((status, error) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Group matches realtime subscription failed:", error || status);
+        }
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, [groupName]);
 
   if (loading) {
@@ -435,7 +463,7 @@ const GroupDetail = () => {
                 </div>
                 <div className="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-white/70">
                   {team.wins + team.losses > 0 && <span>📋Total Match: <span className="text-amber-300 font-bold">{Math.ceil((team.wins + team.losses) / 3)}</span></span>}
-                  <span>🎯Total Wins Points: <span className="text-green-400 font-bold">{team.wins}</span></span>
+                  <span>🎯Total Wins Points: <span className="text-green-400 font-bold">{team.winPoints}</span></span>
                   <span>🏅 Total Win Sets: <span className="text-amber-400 font-bold">{team.wins}</span></span>
                   <span>❌ Total Loss Sets: <span className="text-red-400 font-bold">{team.losses}</span></span>
                   <span>📊 {team.winRate}</span>
@@ -591,7 +619,6 @@ const GroupDetail = () => {
           ← Back
         </Button>
       </div>
-      <Footer />
     </div>
   );
 };

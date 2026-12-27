@@ -4,6 +4,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { X, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { getBestOfThreePointsByTeam } from "@/lib/utils";
 
 interface TeamPlayer {
   name: string;
@@ -131,10 +132,11 @@ const GroupStandings = ({ matches, groupName }: GroupStandingsProps) => {
   });
 
   // Convert to array and sort by wins, win points, lose score, and total score
+  const pointsByTeam = getBestOfThreePointsByTeam(matches);
   const standings: TeamStanding[] = Object.entries(teamStats)
-    .map(([_, stats]) => {
+    .map(([teamKey, stats]) => {
       const players = Array.from(stats.players.values());
-      const winPoints = stats.wins; // Win Points = Total number of wins
+      const winPoints = pointsByTeam.get(teamKey) || 0;
       const loseScore = stats.loseScores.reduce((a, b) => a + b, 0);
       const averageWinScore = stats.wins > 0 ? stats.winScores.reduce((a, b) => a + b, 0) / stats.wins : 0;
       
@@ -153,9 +155,9 @@ const GroupStandings = ({ matches, groupName }: GroupStandingsProps) => {
       };
     })
     .sort((a, b) => {
-      // Primary sort by wins (descending)
-      if (b.wins !== a.wins) {
-        return b.wins - a.wins;
+      // Primary sort by match points (descending)
+      if (b.winPoints !== a.winPoints) {
+        return b.winPoints - a.winPoints;
       }
       // Secondary sort by total score (descending)
       if (b.scoreTotal !== a.scoreTotal) {

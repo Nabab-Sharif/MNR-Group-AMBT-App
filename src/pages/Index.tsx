@@ -1,5 +1,3 @@
-import { Footer } from "@/components/Footer";
-
 const Index = () => {
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -9,7 +7,6 @@ const Index = () => {
           <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
         </div>
       </div>
-      <Footer />
     </div>
   );
 };

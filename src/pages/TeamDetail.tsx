@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft } from "lucide-react";
-import { Footer } from "@/components/Footer";
+import { getBestOfThreePointsByTeam } from "@/lib/utils";
 
 interface TeamPlayer {
   name: string;
@@ -142,7 +142,7 @@ const TeamDetail = () => {
       losses,
       scoreTotal,
       winRate,
-      winPoints: wins,
+      winPoints: getBestOfThreePointsByTeam(teamMatches).get(normalizedTeamName) || 0,
       loseScore: loseScores.length > 0
         ? Math.round(loseScores.reduce((a, b) => a + b, 0) / loseScores.length * 10) / 10
         : 0,
@@ -153,6 +153,7 @@ const TeamDetail = () => {
   };
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
       try {
         const { data, error } = await supabase
@@ -164,20 +165,40 @@ const TeamDetail = () => {
         if (error) throw error;
 
         console.log('Fetched matches:', data);
+        if (!active) return;
         setMatches(data || []);
         const stats = calculateTeamStats(data || []);
         console.log('Calculated stats:', stats);
         setTeamData(stats);
       } catch (err) {
-        console.error("Error fetching team data:", err);
+        if (active) console.error("Error fetching team data:", err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
-    if (decodedGroupName) {
-      fetchData();
-    }
+    if (!decodedGroupName) return;
+
+    void fetchData();
+    const channel = supabase
+      .channel(`team-matches:${encodeURIComponent(decodedGroupName)}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "matches" },
+        () => {
+          void fetchData();
+        }
+      )
+      .subscribe((status, error) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("Team matches realtime subscription failed:", error || status);
+        }
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, [decodedGroupName]);
 
   const teamMatches = useMemo(
@@ -305,11 +326,11 @@ const TeamDetail = () => {
             {expandedStats === 'totalwins' && (
               <div className="mt-3 pt-3 border-t border-amber-500/50 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Win Count</span>
+                  <span className="text-white/60">Set Wins</span>
                   <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Loss Count</span>
+                  <span className="text-white/60">Set Losses</span>
                   <span className="text-red-300 font-bold">{teamData.losses}</span>
                 </div>
                 <div className="flex justify-between">
@@ -422,7 +443,7 @@ const TeamDetail = () => {
               <div className="mt-3 pt-3 border-t border-green-500/50 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-white/60">Total Wins Sets</span>
-                  <span className="text-green-300 font-bold">{teamData.winPoints}</span>
+                  <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/60">Losses Sets</span>
@@ -624,7 +645,6 @@ const TeamDetail = () => {
           </TabsContent>
         </Tabs>
       </Card>
-      <Footer />
     </div>
   );
 };

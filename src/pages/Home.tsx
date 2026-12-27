@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Maximize2, X } from "lucide-react";
-import logo from "@/assets/logo.jpg";
 import { LiveScoreboard } from "@/components/LiveScoreboard";
 import { WinCelebration } from "@/components/WinCelebration";
 import { WelcomeMessage } from "@/components/WelcomeMessage";
@@ -227,10 +226,10 @@ const Home = () => {
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40 w-full">
         <div className="w-full px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <img src={logo} alt="MNR Group" className="h-12 w-12 rounded-full animate-logo-float animate-logo-glow" />
+            <img src="/mnr-group-logo.png" alt="MNR Group" className="h-auto w-[92px] sm:w-[119px] shrink-0 object-contain" />
             <div>
               <h1 className="text-2xl font-bold">Anis Memorial Badminton Tournament</h1>
-              <p className="text-sm text-muted-foreground">2025-2026 • Organized by MNR Group</p>
+              <p className="text-sm text-muted-foreground">2026-2027 • Organized by MNR Group</p>
             </div>
           </div>
           <ThemeSelector />
