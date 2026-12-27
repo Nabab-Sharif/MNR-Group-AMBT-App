@@ -627,7 +627,7 @@ export const EnhancedMatchSlideshow = () => {
   };
 
   const filterButtons = (
-    <div className="flex flex-col md:flex-row gap-2 justify-center mb-4">
+    <div className="flex flex-col md:flex-row gap-2 justify-center md:-mt-4 mb-4">
       {/* Today Filters */}
       <div className="flex gap-2 items-center justify-center flex-wrap">
         <span className="text-xs font-semibold text-muted-foreground">Today:</span>
@@ -774,7 +774,7 @@ export const EnhancedMatchSlideshow = () => {
   const currentWinCount = currentSlide?.winner ? slides.filter(s => s.winner === currentSlide.winner).length : 0;
 
   const PlayerCard = ({ photo, name, gradient }: { photo: string | null; name: string; gradient: string }) => (
-    <div className="rounded-2xl aspect-square flex flex-col items-center justify-center shadow-xl hover:scale-105 transition-transform overflow-hidden relative player-card-3d">
+    <div className="rounded-2xl aspect-square flex flex-col items-center justify-center shadow-xl overflow-hidden relative player-card-3d">
       {/* Circular photo fills entire card */}
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="w-3/4 h-3/4 rounded-full overflow-hidden flex items-center justify-center">
@@ -870,7 +870,7 @@ export const EnhancedMatchSlideshow = () => {
       {/* Dark Theme Slide - Enhanced Visual with Advanced 3D and Hover Effects */}
       <div 
         key={currentSlide?.id ?? 'slide'}
-        className={`relative overflow-hidden rounded-3xl w-full cursor-grab active:cursor-grabbing slide-3d-depth slide-3d-card slide-3d-float slide-glow-3d slide-beveled-3d corner-highlight-3d prismatic-3d glow-ring-3d slide-hover-3d slide-color-shift slide-rainbow-glow slide-card-glass layer-slide-in-1 spotlight-hover ${
+        className={`relative overflow-hidden rounded-3xl -mx-4 w-[calc(100%+2rem)] cursor-grab active:cursor-grabbing slide-3d-depth slide-3d-card slide-3d-float slide-glow-3d slide-beveled-3d corner-highlight-3d prismatic-3d glow-ring-3d slide-card-glass layer-slide-in-1 ${
           isWhiteTheme ? 'bg-white/60 border border-foreground/10' : 'bg-gradient-to-br from-slate-900 via-primary/60 to-rose-900'
         }`}
         onTouchStart={handleTouchStart}
@@ -883,11 +883,11 @@ export const EnhancedMatchSlideshow = () => {
         <div className="blob blob-3d layer-slide-in-3" style={{ left: '-6rem', bottom: '-6rem', width: '22rem', height: '22rem', background: 'radial-gradient(circle at 70% 70%, rgba(236,72,153,0.30), transparent 40%)', animationDelay: '2s' }} />
 
         {/* Main Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6 p-3 sm:p-4 md:p-8 min-h-[400px] sm:min-h-[500px] md:min-h-[600px] lg:min-h-[700px]">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6 p-3 sm:p-4 md:p-8 lg:p-4 min-h-[380px] sm:min-h-[460px] md:min-h-[560px] lg:min-h-[420px]">
           {/* Left Side - Match Info & Scoreboard */}
-          <div className="space-y-3 sm:space-y-4 md:space-y-6 flex flex-col justify-center lg:col-span-2">
+          <div className="space-y-3 sm:space-y-4 md:space-y-6 lg:space-y-3 flex flex-col justify-center lg:col-span-2">
             {/* Team Names with Score - Scoreboard Style */}
-            <div className={`space-y-2 sm:space-y-3 rounded-xl p-4 sm:p-6 border ${
+            <div className={`space-y-2 sm:space-y-3 lg:space-y-1 rounded-xl p-4 sm:p-6 lg:p-3 border ${
               isWhiteTheme
                 ? 'bg-foreground/5 border-foreground/20'
                 : 'bg-card/50 border-primary/20'
@@ -931,7 +931,7 @@ export const EnhancedMatchSlideshow = () => {
                 </div>
               )}
 
-              <div className="text-center py-2 sm:py-3">
+              <div className="text-center py-2 sm:py-3 lg:py-1">
                 <span className={`text-sm sm:text-base font-bold px-3 py-1 rounded-full ${isWhiteTheme ? 'text-foreground/60 bg-foreground/10' : 'text-white/60 bg-white/10'}`}>VS</span>
               </div>
 
@@ -970,7 +970,7 @@ export const EnhancedMatchSlideshow = () => {
             {/* Winner Banner - Only show on winners slide */}
             {currentSlide.winner && (slideFilter === 'winners' || slideFilter === 'today-winners-a' || slideFilter === 'today-winners-b') && (
               <div className={`relative overflow-hidden rounded-xl p-0.5 shadow-2xl layer-slide-in-4 ${isWhiteTheme ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-primary via-primary to-primary'}`}>
-                <div className={`rounded-lg px-4 sm:px-6 py-4 sm:py-5 text-center relative slide-beveled-3d metallic-3d ${isWhiteTheme ? 'bg-white' : 'bg-card'}`}>
+                <div className={`rounded-lg px-4 sm:px-6 py-4 sm:py-5 lg:py-3 text-center relative slide-beveled-3d metallic-3d ${isWhiteTheme ? 'bg-white' : 'bg-card'}`}>
                   {/* Animated background particles */}
                   <div className="absolute inset-0 overflow-hidden rounded-lg">
                     <div className="absolute -top-1/2 -right-1/2 w-96 h-96 rounded-full blur-3xl animate-pulse" style={{ background: isWhiteTheme ? 'rgba(251, 146, 60, 0.1)' : 'rgba(234, 179, 8, 0.1)' }}></div>
@@ -1034,11 +1034,11 @@ export const EnhancedMatchSlideshow = () => {
           </div>
 
           {/* Right Side - Player Scores & Photos (always visible) */}
-          <div className={`relative rounded-xl p-4 sm:p-6 border overflow-hidden ${isWhiteTheme ? 'bg-foreground/5 border-foreground/20' : 'bg-card/60 border-primary/20'} lg:col-span-1`}>
+          <div className={`relative rounded-xl p-4 sm:p-6 lg:p-3 border overflow-hidden ${isWhiteTheme ? 'bg-foreground/5 border-foreground/20' : 'bg-card/60 border-primary/20'} lg:col-span-1`}>
             {/* Decorative gradient background */}
             <div className="absolute inset-0 rounded-xl pointer-events-none" style={{ background: isWhiteTheme ? 'linear-gradient(135deg, rgba(59,130,246,0.03), transparent)' : 'linear-gradient(135deg, rgba(2,6,23,0.05), transparent)' }} />
             
-            <div className="relative z-10 grid grid-cols-2 gap-4 sm:gap-5 md:gap-6 h-full place-content-center">
+            <div className="relative z-10 grid grid-cols-2 gap-4 sm:gap-5 md:gap-6 lg:gap-y-2 h-full place-content-center">
               {/* Team 1 Players */}
               <div className="col-span-2 text-center mb-2">
                 <div className={`text-sm font-bold rounded-full px-3 py-1 inline-block border ${isWhiteTheme ? 'text-blue-700 bg-blue-100 border-blue-300' : 'text-cyan-400 bg-cyan-600/20 border-cyan-400/30'}`}>
@@ -1097,19 +1097,39 @@ export const EnhancedMatchSlideshow = () => {
               <PlayerCard photo={currentSlide.team2_player2_photo} name={currentSlide.team2_player2_name} gradient="bg-gradient-to-br from-orange-500 to-red-600" />
             </div>
           </div>
-        </div>
 
-        {/* Navigation & Indicators */}
-        <div className={`flex items-center justify-center gap-3 sm:gap-4 md:gap-6 py-3 sm:py-4 md:py-6 border-t flex-wrap ${isWhiteTheme ? 'border-foreground/10' : 'border-white/10'}`}>
           <Button
+            type="button"
             variant="ghost"
             size="icon"
+            aria-label="Previous slide"
             onClick={() => setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length)}
-            className={`h-8 w-8 sm:h-10 sm:w-10 ${isWhiteTheme ? 'text-foreground hover:bg-foreground/10' : 'text-white hover:bg-white/10'}`}
+            className={`absolute left-0 top-1/2 z-20 h-8 w-8 sm:h-10 sm:w-10 -translate-y-1/2 rounded-full border backdrop-blur-sm ${
+              isWhiteTheme
+                ? 'border-foreground/20 bg-white/70 text-foreground hover:bg-white'
+                : 'border-white/20 bg-black/40 text-white hover:bg-black/60'
+            }`}
           >
             <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
-          
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Next slide"
+            onClick={() => setCurrentIndex((prev) => (prev + 1) % slides.length)}
+            className={`absolute right-0 top-1/2 z-20 h-8 w-8 sm:h-10 sm:w-10 -translate-y-1/2 rounded-full border backdrop-blur-sm ${
+              isWhiteTheme
+                ? 'border-foreground/20 bg-white/70 text-foreground hover:bg-white'
+                : 'border-white/20 bg-black/40 text-white hover:bg-black/60'
+            }`}
+          >
+            <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
+          </Button>
+        </div>
+
+        {/* Navigation & Indicators */}
+        <div className={`flex items-center justify-center gap-3 sm:gap-4 md:gap-6 py-3 sm:py-4 md:py-6 lg:py-4 border-t flex-wrap ${isWhiteTheme ? 'border-foreground/10' : 'border-white/10'}`}>
           <div className="flex gap-1 sm:gap-2 flex-wrap justify-center">
             {slides.map((_, idx) => (
               <button
@@ -1124,14 +1144,6 @@ export const EnhancedMatchSlideshow = () => {
             ))}
           </div>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setCurrentIndex((prev) => (prev + 1) % slides.length)}
-            className={`h-8 w-8 sm:h-10 sm:w-10 ${isWhiteTheme ? 'text-foreground hover:bg-foreground/10' : 'text-white hover:bg-white/10'}`}
-          >
-            <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
-          </Button>
         </div>
       </div>
     </div>
