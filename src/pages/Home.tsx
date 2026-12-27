@@ -238,9 +238,6 @@ const Home = () => {
 
       {/* Main Content */}
       <main className="flex-1 w-full max-w-full px-4 py-8 space-y-12">
-        {/* Enhanced Match Slideshow with Player Photos */}
-        <EnhancedMatchSlideshow />
-
         {/* Live Scoreboards (always visible when live matches exist) */}
         {liveMatches.length > 0 && (
           <div className="space-y-6">
@@ -290,6 +287,8 @@ const Home = () => {
           </div>
         )}
 
+        {/* Enhanced Match Slideshow with Player Photos */}
+        <EnhancedMatchSlideshow />
 
         {/* Group Cards */}
         {allMatches.length > 0 && <GroupCards matches={allMatches} />}
