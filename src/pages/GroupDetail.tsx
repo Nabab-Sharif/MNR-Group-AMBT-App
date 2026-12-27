@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Search, X } from "lucide-react";
+import { ArrowLeft, Search, X, FileSpreadsheet, FileText } from "lucide-react";
 import GroupStandings from "@/components/GroupStandings";
 import { Footer } from "@/components/Footer";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import { toast } from "sonner";
 
 interface TeamStats {
   name: string;
@@ -74,6 +77,90 @@ const GroupDetail = () => {
     // Secondary sort by total score (descending)
     return b.totalScore - a.totalScore;
   }); // Show all teams, not limited to 10
+
+  const pointTableHeaders = ["Rank", "Team", "Total Score", "Total Matches", "Sets Won", "Sets Lost", "Win Rate"];
+  const pointTableRows = sortedTeams.map((team, index) => [
+    index + 1,
+    team.name,
+    team.totalScore,
+    Math.ceil((team.wins + team.losses) / 3),
+    team.wins,
+    team.losses,
+    team.winRate,
+  ]);
+  const safeGroupName = (groupName || "group").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "");
+
+  const handleExcelDownload = () => {
+    try {
+      const csvRows = [
+        [`${groupName || "Group"} Point Table (All Teams)`],
+        [],
+        pointTableHeaders,
+        ...pointTableRows,
+      ];
+      const csvContent = csvRows
+        .map((row) =>
+          row
+            .map((cell) => {
+              const value = String(cell ?? "");
+              const safeValue = /^[\t\r ]*[=+\-@]/.test(value) ? `'${value}` : value;
+              return `"${safeValue.replace(/"/g, '""')}"`;
+            })
+            .join(",")
+        )
+        .join("\r\n");
+      const blob = new Blob(["\uFEFF", csvContent], { type: "text/csv;charset=utf-8" });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = `${safeGroupName}-point-table.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      toast.success("Excel-compatible point table downloaded");
+    } catch (error) {
+      console.error("Failed to export the point table to Excel:", error);
+      toast.error("Could not download the Excel point table");
+    }
+  };
+
+  const handlePdfDownload = async () => {
+    try {
+      const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
+      const pdf = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      autoTable(pdf, {
+        startY: 96,
+        head: [pointTableHeaders],
+        body: pointTableRows,
+        theme: "grid",
+        styles: { fontSize: 10, cellPadding: 6 },
+        headStyles: { fillColor: [30, 64, 175] },
+        alternateRowStyles: { fillColor: [240, 244, 248] },
+        margin: { top: 96, left: 36, right: 36 },
+        didDrawPage: () => {
+          const pageCenter = pdf.internal.pageSize.getWidth() / 2;
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(18);
+          pdf.text("Anis Memorial Badminton Tournament", pageCenter, 28, { align: "center" });
+          pdf.setFont("helvetica", "normal");
+          pdf.setFontSize(11);
+          pdf.text("• Organized by MNR Group", pageCenter, 46, { align: "center" });
+          pdf.setFont("helvetica", "bold");
+          pdf.setFontSize(14);
+          pdf.text(`${groupName || "Group"} - Point Table (All Teams)`, pageCenter, 70, { align: "center" });
+        },
+      });
+      pdf.save(`${safeGroupName}-point-table.pdf`);
+      toast.success("PDF point table downloaded");
+    } catch (error) {
+      console.error("Failed to export the point table to PDF:", error);
+      toast.error("Could not download the PDF point table");
+    }
+  };
   
   // Filter leaderboard based on search - HOOK CALL
   const filteredLeaderboard = useMemo(() => {
@@ -295,16 +382,26 @@ const GroupDetail = () => {
         <Card className="lg:col-span-2 p-4 sm:p-6 bg-card border-primary/20 backdrop-blur">
           <div className="flex items-center justify-between mb-3 sm:mb-4 flex-wrap gap-2">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground">🏆 Point Table (All Teams)</h2>
-            {leaderboardSearch && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLeaderboardSearch("")}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={handleExcelDownload} className="gap-2">
+                <FileSpreadsheet className="h-4 w-4" />
+                Excel (CSV)
               </Button>
-            )}
+              <Button variant="outline" size="sm" onClick={handlePdfDownload} className="gap-2">
+                <FileText className="h-4 w-4" />
+                PDF
+              </Button>
+              {leaderboardSearch && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setLeaderboardSearch("")}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
           </div>
           
           {/* Search Input */}

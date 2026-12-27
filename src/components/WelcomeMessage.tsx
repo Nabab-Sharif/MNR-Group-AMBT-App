@@ -23,7 +23,7 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-gradient-to-br from-purple-950 via-slate-900 to-purple-950 flex items-center justify-center p-4 animate-fade-in"
+      className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-purple-950 via-slate-900 to-purple-950 flex items-start sm:items-center justify-center p-3 py-8 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       {/* Top Handle */}
@@ -39,10 +39,10 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
         <X className="h-6 w-6" />
       </Button>
       
-      <div className="text-center space-y-6 animate-scale-in max-w-5xl w-full" onClick={(e) => e.stopPropagation()} ref={messageRef}>
+      <div className="text-center space-y-4 sm:space-y-6 animate-scale-in w-full" onClick={(e) => e.stopPropagation()} ref={messageRef}>
         {/* Welcome Title */}
         <div>
-          <h1 className="text-5xl sm:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-500">
+          <h1 className="text-5xl sm:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-500 animate-shimmer">
             🎉 Welcome! 🎉
           </h1>
           <h2 className="text-2xl sm:text-4xl font-bold text-yellow-400 mt-2">
@@ -54,11 +54,18 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
         </div>
 
         {/* Match Card */}
-        <div className="bg-slate-800/80 backdrop-blur-sm p-6 rounded-2xl border border-white/10 shadow-2xl animate-slide-up">
+        <div className="bg-slate-800/80 backdrop-blur-sm p-3 sm:p-6 rounded-2xl border border-white/10 shadow-2xl animate-slide-up">
           {/* Group Name & Info */}
           <div className="text-center mb-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-            <div className="inline-block bg-gradient-to-r from-cyan-500 to-blue-500 px-6 py-2 rounded-full mb-3">
-              <span className="text-white font-bold text-lg">Group {match.group_name}</span>
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+              <span className="inline-block bg-gradient-to-r from-cyan-500 to-blue-500 px-6 py-2 rounded-full text-white font-bold text-lg">
+                Group {match.group_name}
+              </span>
+              {match.setLabel && (
+                <span className="inline-block bg-gradient-to-r from-violet-500 to-purple-600 px-5 py-2 rounded-full text-white font-bold text-lg">
+                  {match.setLabel}
+                </span>
+              )}
             </div>
             <p className="text-white/70 text-sm">Live Match Starting</p>
           </div>
@@ -77,18 +84,18 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
           </div>
 
           {/* Teams Container */}
-          <div className="flex items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+          <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-center gap-3 xl:gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
             {/* Team 1 */}
-            <div className="flex-1 bg-gradient-to-br from-teal-600/50 to-cyan-700/50 rounded-xl p-4 border border-teal-500/30 transform transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:border-teal-400 animate-slide-in-left" style={{ animationDelay: '0.4s' }}>
+            <div className="flex-1 min-w-0 bg-gradient-to-br from-teal-600/50 to-cyan-700/50 rounded-xl p-3 sm:p-4 border border-teal-500/30 transform transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:border-teal-400 animate-slide-in-left" style={{ animationDelay: '0.4s' }}>
               <h4 className="text-white font-bold text-2xl sm:text-3xl mb-1 animate-fade-in-up" style={{ animationDelay: '0.5s' }}>{match.team1_name}</h4>
               <p className="text-white/80 text-base mb-4 animate-fade-in-up" style={{ animationDelay: '0.55s' }}>
                 {match.team1_leader} <span className="text-yellow-400">(Leader)</span>
               </p>
               
               {/* Players */}
-              <div className="flex justify-center gap-4">
+              <div className="flex justify-between gap-3 sm:gap-6 lg:gap-8 px-1 sm:px-3 xl:px-0">
                 <div className="text-center animate-slide-in-left transform transition-all" style={{ animationDelay: '0.6s' }}>
-                  <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.65s' }}>
+                  <div className="w-28 h-28 sm:w-36 sm:h-36 lg:w-56 lg:h-56 xl:w-60 xl:h-60 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.65s' }}>
                     {match.team1_player1_photo ? (
                       <img src={match.team1_player1_photo} alt={match.team1_player1_name} className="w-full h-full object-cover" />
                     ) : (
@@ -99,7 +106,7 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
                   <p className="text-white/60 text-xs sm:text-sm">1st Men</p>
                 </div>
                 <div className="text-center animate-slide-in-left transform transition-all" style={{ animationDelay: '0.7s' }}>
-                  <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.75s' }}>
+                  <div className="w-28 h-28 sm:w-36 sm:h-36 lg:w-56 lg:h-56 xl:w-60 xl:h-60 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.75s' }}>
                     {match.team1_player2_photo ? (
                       <img src={match.team1_player2_photo} alt={match.team1_player2_name} className="w-full h-full object-cover" />
                     ) : (
@@ -113,21 +120,21 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
             </div>
 
             {/* VS Badge */}
-            <div className="bg-gradient-to-r from-red-500 to-orange-500 text-white font-black text-2xl px-6 py-3 rounded-xl shadow-lg transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-bounce" style={{ animationDelay: '0.5s' }}>
+            <div className="self-center bg-gradient-to-r from-red-500 to-orange-500 text-white font-black text-xl sm:text-2xl px-4 sm:px-6 py-2 sm:py-3 rounded-xl shadow-lg transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-bounce" style={{ animationDelay: '0.5s' }}>
               VS
             </div>
 
             {/* Team 2 */}
-            <div className="flex-1 bg-gradient-to-br from-orange-600/50 to-amber-700/50 rounded-xl p-4 border border-orange-500/30 transform transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:border-orange-400 animate-slide-in-right" style={{ animationDelay: '0.4s' }}>
+            <div className="flex-1 min-w-0 bg-gradient-to-br from-orange-600/50 to-amber-700/50 rounded-xl p-3 sm:p-4 border border-orange-500/30 transform transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:border-orange-400 animate-slide-in-right" style={{ animationDelay: '0.4s' }}>
               <h4 className="text-white font-bold text-2xl sm:text-3xl mb-1 animate-fade-in-up" style={{ animationDelay: '0.5s' }}>{match.team2_name}</h4>
               <p className="text-white/80 text-base mb-4 animate-fade-in-up" style={{ animationDelay: '0.55s' }}>
                 {match.team2_leader} <span className="text-yellow-400">(Leader)</span>
               </p>
               
               {/* Players */}
-              <div className="flex justify-center gap-4">
+              <div className="flex justify-between gap-3 sm:gap-6 lg:gap-8 px-1 sm:px-3 xl:px-0">
                 <div className="text-center animate-slide-in-right transform transition-all" style={{ animationDelay: '0.6s' }}>
-                  <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.65s' }}>
+                  <div className="w-28 h-28 sm:w-36 sm:h-36 lg:w-56 lg:h-56 xl:w-60 xl:h-60 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.65s' }}>
                     {match.team2_player1_photo ? (
                       <img src={match.team2_player1_photo} alt={match.team2_player1_name} className="w-full h-full object-cover" />
                     ) : (
@@ -138,7 +145,7 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
                   <p className="text-white/60 text-xs sm:text-sm">1st Men</p>
                 </div>
                 <div className="text-center animate-slide-in-right transform transition-all" style={{ animationDelay: '0.7s' }}>
-                  <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.75s' }}>
+                  <div className="w-28 h-28 sm:w-36 sm:h-36 lg:w-56 lg:h-56 xl:w-60 xl:h-60 rounded-full bg-gradient-to-br from-orange-400 to-amber-500 flex items-center justify-center text-white text-4xl sm:text-5xl font-bold mx-auto mb-3 shadow-lg overflow-hidden transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-scale-in" style={{ animationDelay: '0.75s' }}>
                     {match.team2_player2_photo ? (
                       <img src={match.team2_player2_photo} alt={match.team2_player2_name} className="w-full h-full object-cover" />
                     ) : (

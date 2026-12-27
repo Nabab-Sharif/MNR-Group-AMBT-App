@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Edit, Trash2, Play, Download, Share2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { EditMatchDialog } from "./EditMatchDialog";
-import { formatTimeToTwelveHour, getLocalDateKey } from "@/lib/utils";
+import { formatTimeToTwelveHour, getLocalDateKey, getMatchSetBatchPosition, getMatchSetLabel } from "@/lib/utils";
 
 interface MatchListProps {
   matches: any[];
@@ -66,36 +66,8 @@ export const MatchList = ({ matches, sequenceMatches, onUpdate, onGoLive }: Matc
     return colors[positionInGroup % colors.length];
   };
 
-  const getCreationBatchPosition = (match: any) => {
-    const relatedMatches = allMatchesForSequence
-      .filter((candidate) =>
-        candidate.date === match.date &&
-        candidate.group_name === match.group_name &&
-        candidate.team1_name === match.team1_name &&
-        candidate.team2_name === match.team2_name
-      )
-      .sort((a, b) => (a.match_number || 0) - (b.match_number || 0));
-    const batches: any[][] = [];
-
-    relatedMatches.forEach((candidate) => {
-      const currentBatch = batches[batches.length - 1];
-      const previousMatchNumber = Number(currentBatch?.[currentBatch.length - 1]?.match_number);
-      if (currentBatch && Number(candidate.match_number) === previousMatchNumber + 1) {
-        currentBatch.push(candidate);
-      } else {
-        batches.push([candidate]);
-      }
-    });
-
-    const batch = batches.find((items) => items.some((candidate) => candidate.id === match.id));
-    if (!batch) return { count: 0, position: 0, firstMatchNumber: 0 };
-
-    return {
-      count: batch.length,
-      position: batch.findIndex((candidate) => candidate.id === match.id) + 1,
-      firstMatchNumber: Number(batch[0].match_number),
-    };
-  };
+  const getCreationBatchPosition = (match: any) =>
+    getMatchSetBatchPosition(match, allMatchesForSequence);
 
   // Filter matches based on search and date
   const filteredMatches = useMemo(() => {
@@ -303,18 +275,7 @@ export const MatchList = ({ matches, sequenceMatches, onUpdate, onGoLive }: Matc
           const isTomorrow = match.date === tomorrow;
           const groupColor = getGroupColor(match);
           const batchPosition = getCreationBatchPosition(match);
-          const ordinalPosition = batchPosition.position;
-          const showOrdinal = batchPosition.count > 1;
-          const ordinalSuffix = ordinalPosition % 100 >= 11 && ordinalPosition % 100 <= 13
-            ? "th"
-            : ordinalPosition % 10 === 1
-              ? "st"
-              : ordinalPosition % 10 === 2
-                ? "nd"
-                : ordinalPosition % 10 === 3
-                  ? "rd"
-                  : "th";
-          const ordinal = `${ordinalPosition}${ordinalSuffix}`;
+          const setLabel = getMatchSetLabel(match, allMatchesForSequence);
 
           return (
             <Card 
@@ -327,9 +288,9 @@ export const MatchList = ({ matches, sequenceMatches, onUpdate, onGoLive }: Matc
             <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div>
                 <div className="mb-2 flex flex-wrap items-center gap-2">
-                  {showOrdinal && (
+                  {setLabel && (
                     <h3 className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-bold tracking-wide text-foreground">
-                      {ordinal} Set
+                      {setLabel}
                     </h3>
                   )}
                   {match.status === "live" && (
@@ -377,7 +338,7 @@ export const MatchList = ({ matches, sequenceMatches, onUpdate, onGoLive }: Matc
                     onClick={() => {
                       updateMatchStatus(match.id, 'live');
                       if (onGoLive) {
-                        onGoLive({ ...match, status: 'live' });
+                        onGoLive({ ...match, status: 'live', setLabel });
                       }
                     }} 
                     className="text-xs gap-1"

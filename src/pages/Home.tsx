@@ -16,6 +16,7 @@ import TodayWinners from "@/components/TodayWinners";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { announceLiveMatchStart } from "@/lib/voiceAnnouncement";
 import { readOfflineCache, writeOfflineCache } from "@/lib/offlineCache";
+import { getMatchSetLabel } from "@/lib/utils";
 
 const HOME_MATCHES_CACHE_KEY = "home:matches";
 
@@ -276,7 +277,7 @@ const Home = () => {
                     setFullscreenMatch(match);
                   }}
                   onShowWelcome={() => {
-                    setWelcomeMatch(m);
+                    setWelcomeMatch({ ...m, setLabel: getMatchSetLabel(m, allMatches) });
                     setShowWelcome(true);
                   }}
                   // route player clicks to handler that computes per-match stats

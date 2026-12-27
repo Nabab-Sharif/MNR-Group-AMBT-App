@@ -16,7 +16,7 @@ import { FullscreenScoreboard } from "@/components/FullscreenScoreboard";
 import { NavLink } from "@/components/NavLink";
 import { DataManagement } from "@/components/DataManagement";
 import { ThemeSelector } from "@/components/ThemeSelector";
-import { getLocalDateKey } from "@/lib/utils";
+import { getLocalDateKey, getMatchSetLabel } from "@/lib/utils";
 
 interface AdminDashboardProps {
   session: Session;
@@ -395,7 +395,10 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
                       isAdmin={true}
                       onFullscreen={() => setFullscreenMatch(m)}
                       onWin={(match) => setWinningMatch(match)}
-                      onShowWelcome={() => setWelcomeMatch(m)}
+                      onShowWelcome={() => setWelcomeMatch({
+                        ...m,
+                        setLabel: getMatchSetLabel(m, allMatches),
+                      })}
                       onPlayerClick={(player) => handlePlayerClick(player)}
                     />
                   ))}
@@ -423,7 +426,10 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
                   onClick={() => {
                     setFilter("live");
                     if (liveMatch) {
-                      setWelcomeMatch(liveMatch);
+                      setWelcomeMatch({
+                        ...liveMatch,
+                        setLabel: getMatchSetLabel(liveMatch, allMatches),
+                      });
                     }
                   }}
                 >

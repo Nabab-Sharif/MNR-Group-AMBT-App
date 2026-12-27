@@ -761,6 +761,20 @@ All colors MUST be HSL.
     animation: player-fire-entrance 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
+@keyframes winner-player-float {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+    50% {
+        transform: translateY(-8px) scale(1.04);
+    }
+}
+
+.winner-player-float {
+    animation: winner-player-float 2.6s ease-in-out infinite;
+}
+
 .animate-trophy-golden-spin {
     animation: trophy-golden-spin 3s ease-in-out infinite;
 }

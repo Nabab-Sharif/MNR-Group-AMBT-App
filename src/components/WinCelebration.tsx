@@ -1,4 +1,4 @@
-import { Trophy, Star, Sparkles, X } from "lucide-react";
+import { Star, X } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { playWinSound } from "@/lib/soundEffects";
 
@@ -161,22 +161,11 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
       </button>
       
       {/* Main content with 3D perspective */}
-      <div className="relative text-center space-y-2 sm:space-y-3 animate-celebration-entrance max-w-7xl w-full mx-auto px-1 sm:px-2 py-2 min-h-[calc(100vh-0.5rem)] flex flex-col justify-center" ref={contentRef} style={{ transformStyle: 'preserve-3d' }}>
+      <div className="relative text-center space-y-2 sm:space-y-3 animate-celebration-entrance w-full mx-auto px-1 sm:px-2 py-2 min-h-[calc(100vh-0.5rem)] flex flex-col justify-start" ref={contentRef} style={{ transformStyle: 'preserve-3d' }}>
         {/* Tournament Header - Larger */}
-        <div className="bg-gradient-to-r from-cyan-600 via-purple-600 to-cyan-600 rounded-xl sm:rounded-2xl px-2 sm:px-4 py-1 sm:py-2 animate-fade-in shadow-lg border-2 border-white/30">
-          <div className="text-white text-xs sm:text-sm md:text-base font-bold tracking-wide">ANIS MEMORIAL BADMINTON TOURNAMENT</div>
-          <div className="text-white/90 text-xs sm:text-sm mt-0.5">2025-2026 • Organized by MNR Group</div>
-        </div>
-
-        {/* Trophy with enhanced 3D fire glow */}
-        <div className="relative inline-block" style={{ perspective: '1000px' }}>
-          <div className="absolute inset-0 bg-gradient-to-r from-orange-600 to-red-600 rounded-full blur-3xl opacity-70 animate-flame-flare scale-150" />
-          <div className="absolute inset-0 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full blur-2xl opacity-50 animate-pulse-slow" />
-          <div className="relative bg-gradient-to-br from-yellow-300 via-yellow-400 to-amber-500 rounded-full p-2 sm:p-3 md:p-4 shadow-2xl animate-trophy-golden-spin animate-fire-glow-pulse" style={{ transformStyle: 'preserve-3d', boxShadow: '0 0 40px rgba(255, 69, 0, 0.6), 0 0 80px rgba(255, 165, 0, 0.4), inset 0 0 20px rgba(255, 215, 0, 0.3)' }}>
-            <Trophy className="h-10 w-10 sm:h-12 sm:w-12 md:h-14 md:w-14 text-yellow-900 drop-shadow-lg" />
-          </div>
-          <Sparkles className="absolute -top-2 -right-2 sm:-top-3 sm:-right-3 h-6 w-6 sm:h-8 sm:w-8 md:h-10 md:w-10 text-yellow-300 animate-sparkle" />
-          <Sparkles className="absolute -bottom-2 -left-2 sm:-bottom-3 sm:-left-3 h-5 w-5 sm:h-6 sm:w-6 md:h-8 md:w-8 text-yellow-300 animate-sparkle-delayed" />
+        <div className="animate-fade-in text-white">
+          <div className="text-base sm:text-lg md:text-xl lg:text-3xl xl:text-4xl font-black tracking-wide">ANIS MEMORIAL BADMINTON TOURNAMENT</div>
+          <div className="text-xs sm:text-sm lg:text-base xl:text-lg text-white/85 mt-0.5">2025-2026 • Organized by MNR Group</div>
         </div>
 
         {/* Congratulations Text with fire glow effect */}
@@ -189,18 +178,13 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
           </p>
         </div>
 
-        {/* Enhanced Player Circles with wider 3D grid layout and fire effects */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-4 md:gap-6 w-full max-w-4xl mx-auto px-1 sm:px-2" style={{ perspective: '1000px' }}>
-          {/* Player 1 - Left side with 3D tilt */}
-          <div className="text-center transform transition-all hover:scale-105" style={{ transformStyle: 'preserve-3d', transformOrigin: 'center', animation: 'rotateYLeft 6s ease-in-out infinite' }}>
+        <div className="grid grid-cols-2 items-center gap-4 sm:gap-8 lg:grid-cols-3 lg:gap-8 w-full px-1 sm:px-2" style={{ perspective: '1000px' }}>
+          <div className="order-1 text-center transform transition-all hover:scale-105" style={{ transformStyle: 'preserve-3d', transformOrigin: 'center', animation: 'rotateYLeft 6s ease-in-out infinite' }}>
             <div className="animate-player-fire-entrance">
-              <div className="relative mx-auto w-fit">
-                {/* Fire glow rings */}
+              <div className="relative mx-auto w-fit winner-player-float">
                 <div className="absolute inset-0 bg-gradient-to-r from-orange-600 to-red-600 rounded-full blur-2xl opacity-60 animate-flame-flare" style={{ width: 'calc(100% + 30px)', height: 'calc(100% + 30px)', margin: '-15px' }} />
                 <div className="absolute inset-0 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full blur-xl opacity-40 animate-pulse-glow" style={{ width: 'calc(100% + 15px)', height: 'calc(100% + 15px)', margin: '-7.5px' }} />
-                
-                {/* Player circle with 3D depth - RESPONSIVE SIZE */}
-                <div className="relative h-14 w-14 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24 rounded-full flex items-center justify-center text-xl sm:text-2xl md:text-3xl font-bold border-2 sm:border-4 border-yellow-400 mx-auto overflow-hidden shadow-2xl bg-gradient-to-br from-yellow-300 to-amber-400 transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-fire-glow-pulse" style={{ boxShadow: '0 0 30px rgba(255, 69, 0, 0.5), 0 0 60px rgba(255, 165, 0, 0.3), inset 0 0 15px rgba(255, 215, 0, 0.2)' }}>
+                <div className="relative h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-72 lg:w-72 xl:h-80 xl:w-80 rounded-full flex items-center justify-center text-2xl sm:text-3xl md:text-4xl font-bold border-4 border-yellow-300 ring-4 ring-amber-300/60 ring-offset-4 ring-offset-yellow-900 mx-auto overflow-hidden shadow-2xl bg-gradient-to-br from-yellow-300 to-amber-400 transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-fire-glow-pulse" style={{ boxShadow: '0 0 30px rgba(255, 69, 0, 0.5), 0 0 60px rgba(255, 165, 0, 0.3), inset 0 0 15px rgba(255, 215, 0, 0.2)' }}>
                   {winningTeam.player1Photo ? (
                     <img src={winningTeam.player1Photo} alt={winningTeam.player1} className="w-full h-full object-cover" />
                   ) : (
@@ -212,16 +196,51 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
             </div>
           </div>
 
-          {/* Player 2 - Right side with 3D tilt */}
-          <div className="text-center transform transition-all hover:scale-105" style={{ transformStyle: 'preserve-3d', transformOrigin: 'center', animation: 'rotateYRight 6s ease-in-out infinite' }}>
+          <div className="order-3 col-span-2 lg:order-2 lg:col-span-1 flex flex-col items-center gap-2 sm:gap-3 text-center">
+            <div className="space-y-1 animate-fade-in-up">
+              <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black text-white drop-shadow-lg animate-text-fire-glow">
+                {winningTeam.name}
+              </h2>
+              <div className="flex items-center justify-center gap-1 sm:gap-2">
+                <span className="text-yellow-400 text-base sm:text-lg animate-pulse">🔥</span>
+                <p className="text-sm sm:text-base md:text-lg font-bold text-yellow-400 animate-text-fire-glow">
+                  Group {match.group_name}
+                </p>
+                <span className="text-yellow-400 text-base sm:text-lg animate-pulse">🔥</span>
+              </div>
+            </div>
+
+            <div className="animate-score-pop">
+              <div className="inline-flex items-center gap-2 sm:gap-3 bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-400 px-3 sm:px-5 md:px-8 py-2 sm:py-3 rounded-xl sm:rounded-2xl shadow-2xl animate-fire-glow-pulse text-center" style={{ boxShadow: '0 0 30px rgba(255, 69, 0, 0.4), 0 0 60px rgba(255, 165, 0, 0.3)' }}>
+                <span className="text-2xl sm:text-3xl md:text-4xl font-black text-yellow-900 animate-text-fire-glow">{winningTeam.score}</span>
+                <span className="text-lg sm:text-xl md:text-2xl font-bold text-yellow-900/60">-</span>
+                <span className="text-2xl sm:text-3xl md:text-4xl font-black text-yellow-900/60">{losingScore}</span>
+              </div>
+            </div>
+
+            <div className="animate-fade-in-up w-full">
+              <div className="bg-gradient-to-r from-red-900/60 to-pink-900/60 px-3 sm:px-4 py-1 sm:py-2 rounded-lg sm:rounded-xl border-2 border-red-500/70 shadow-lg" style={{ boxShadow: '0 0 20px rgba(220, 38, 38, 0.3)' }}>
+                <p className="text-white/80 text-[10px] sm:text-xs md:text-sm font-semibold">Competing Team</p>
+                <p className="text-white text-xs sm:text-sm md:text-base font-bold mt-0.5">{losingTeam.name}</p>
+                <p className="text-white/70 text-[10px] sm:text-xs mt-0.5 line-clamp-2">{losingTeam.player1} & {losingTeam.player2}</p>
+              </div>
+            </div>
+
+            <div className="animate-fade-in-up">
+              <div className="inline-block bg-gradient-to-r from-emerald-500 to-teal-500 px-3 sm:px-4 py-1 sm:py-2 rounded-lg sm:rounded-xl shadow-xl animate-fire-glow-pulse">
+                <p className="text-sm sm:text-base md:text-xl font-bold text-white flex items-center gap-1 sm:gap-2 animate-text-fire-glow justify-center">
+                  🎉 MATCH WINNER! 🎉
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="order-2 text-center transform transition-all hover:scale-105 lg:order-3" style={{ transformStyle: 'preserve-3d', transformOrigin: 'center', animation: 'rotateYRight 6s ease-in-out infinite' }}>
             <div className="animate-player-fire-entrance">
-              <div className="relative mx-auto w-fit">
-                {/* Fire glow rings */}
+              <div className="relative mx-auto w-fit winner-player-float" style={{ animationDelay: '0.35s' }}>
                 <div className="absolute inset-0 bg-gradient-to-r from-orange-600 to-red-600 rounded-full blur-2xl opacity-60 animate-flame-flare" style={{ width: 'calc(100% + 30px)', height: 'calc(100% + 30px)', margin: '-15px', animationDelay: '0.2s' }} />
                 <div className="absolute inset-0 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full blur-xl opacity-40 animate-pulse-glow" style={{ width: 'calc(100% + 15px)', height: 'calc(100% + 15px)', margin: '-7.5px', animationDelay: '0.1s' }} />
-                
-                {/* Player circle with 3D depth - RESPONSIVE SIZE */}
-                <div className="relative h-14 w-14 sm:h-16 sm:w-16 md:h-20 md:w-20 lg:h-24 lg:w-24 rounded-full flex items-center justify-center text-xl sm:text-2xl md:text-3xl font-bold border-2 sm:border-4 border-yellow-400 mx-auto overflow-hidden shadow-2xl bg-gradient-to-br from-yellow-300 to-amber-400 transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-fire-glow-pulse" style={{ animationDelay: '0.2s', boxShadow: '0 0 30px rgba(255, 69, 0, 0.5), 0 0 60px rgba(255, 165, 0, 0.3), inset 0 0 15px rgba(255, 215, 0, 0.2)' }}>
+                <div className="relative h-20 w-20 sm:h-24 sm:w-24 md:h-28 md:w-28 lg:h-72 lg:w-72 xl:h-80 xl:w-80 rounded-full flex items-center justify-center text-2xl sm:text-3xl md:text-4xl font-bold border-4 border-yellow-300 ring-4 ring-amber-300/60 ring-offset-4 ring-offset-yellow-900 mx-auto overflow-hidden shadow-2xl bg-gradient-to-br from-yellow-300 to-amber-400 transform transition-all duration-300 hover:scale-110 hover:shadow-2xl animate-fire-glow-pulse" style={{ animationDelay: '0.2s', boxShadow: '0 0 30px rgba(255, 69, 0, 0.5), 0 0 60px rgba(255, 165, 0, 0.3), inset 0 0 15px rgba(255, 215, 0, 0.2)' }}>
                   {winningTeam.player2Photo ? (
                     <img src={winningTeam.player2Photo} alt={winningTeam.player2} className="w-full h-full object-cover" />
                   ) : (
@@ -231,47 +250,6 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
               </div>
               <p className="font-bold text-white text-xs sm:text-sm md:text-base mt-1 sm:mt-2 animate-fade-in-up">{winningTeam.player2}</p>
             </div>
-          </div>
-        </div>
-
-        {/* Team Name with fire glow styling */}
-        <div className="space-y-2 sm:space-y-3 animate-fade-in-up">
-          <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black text-white drop-shadow-lg animate-text-fire-glow">
-            {winningTeam.name}
-          </h2>
-          <div className="flex items-center justify-center gap-1 sm:gap-2 md:gap-3">
-            <span className="text-yellow-400 text-base sm:text-lg md:text-xl lg:text-2xl animate-pulse">🔥</span>
-            <p className="text-sm sm:text-base md:text-lg font-bold text-yellow-400 animate-text-fire-glow">
-              Group {match.group_name}
-            </p>
-            <span className="text-yellow-400 text-base sm:text-lg md:text-xl lg:text-2xl animate-pulse">🔥</span>
-          </div>
-        </div>
-
-        {/* Score Display with fire effects */}
-        <div className="animate-score-pop">
-          <div className="inline-flex items-center gap-2 sm:gap-3 md:gap-4 bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-400 px-3 sm:px-5 md:px-8 py-2 sm:py-3 rounded-xl sm:rounded-2xl shadow-2xl animate-fire-glow-pulse text-center" style={{ boxShadow: '0 0 30px rgba(255, 69, 0, 0.4), 0 0 60px rgba(255, 165, 0, 0.3)' }}>
-            <span className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-yellow-900 animate-text-fire-glow">{winningTeam.score}</span>
-            <span className="text-lg sm:text-xl md:text-2xl font-bold text-yellow-900/60">-</span>
-            <span className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-yellow-900/60">{losingScore}</span>
-          </div>
-        </div>
-
-        {/* Losing Team Info with enhanced styling */}
-        <div className="animate-fade-in-up">
-          <div className="bg-gradient-to-r from-red-900/60 to-pink-900/60 px-3 sm:px-4 py-1 sm:py-2 rounded-lg sm:rounded-xl border-2 border-red-500/70 shadow-lg" style={{ boxShadow: '0 0 20px rgba(220, 38, 38, 0.3)' }}>
-            <p className="text-white/80 text-[10px] sm:text-xs md:text-sm font-semibold">Competing Team</p>
-            <p className="text-white text-xs sm:text-sm md:text-base font-bold mt-0.5">{losingTeam.name}</p>
-            <p className="text-white/70 text-[10px] sm:text-xs mt-0.5 line-clamp-2">{losingTeam.player1} & {losingTeam.player2}</p>
-          </div>
-        </div>
-
-        {/* Victory Message with fire effect */}
-        <div className="animate-fade-in-up">
-          <div className="inline-block bg-gradient-to-r from-emerald-500 to-teal-500 px-3 sm:px-4 py-1 sm:py-2 rounded-lg sm:rounded-xl shadow-xl animate-fire-glow-pulse">
-            <p className="text-sm sm:text-base md:text-xl font-bold text-white flex items-center gap-1 sm:gap-2 animate-text-fire-glow justify-center">
-              🎉 MATCH WINNER! 🎉
-            </p>
           </div>
         </div>
 

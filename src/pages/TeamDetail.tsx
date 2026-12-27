@@ -253,7 +253,7 @@ const TeamDetail = () => {
           <span>👥</span> Team Players ({teamData.players.length})
         </h2>
         {teamData.players.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
             {teamData.players.map((player, idx) => (
               <div
                 key={player.name}
@@ -268,12 +268,12 @@ const TeamDetail = () => {
                 }}
               >
                 <Avatar className={`mb-3 shadow-lg group-hover:ring-4 transition-all ${
-                  idx === 0 
-                    ? 'w-20 h-20 border-4 border-yellow-400/60 group-hover:ring-yellow-300' 
-                    : 'w-16 h-16 border-3 border-purple-400/60 group-hover:ring-yellow-300'
+                  idx === 0
+                    ? 'w-28 h-28 sm:w-32 sm:h-32 lg:w-44 lg:h-44 xl:w-48 xl:h-48 border-4 border-yellow-400/60 group-hover:ring-yellow-300'
+                    : 'w-28 h-28 sm:w-32 sm:h-32 lg:w-44 lg:h-44 xl:w-48 xl:h-48 border-4 border-purple-400/60 group-hover:ring-yellow-300'
                 }`}>
                   <AvatarImage src={player.photo || ""} alt={player.name} />
-                  <AvatarFallback className={`text-white font-bold ${idx === 0 ? 'bg-gradient-to-br from-yellow-600 to-amber-600 text-xl' : 'bg-gradient-to-br from-purple-600 to-blue-600 text-lg'}`}>
+                  <AvatarFallback className={`text-white font-bold text-3xl sm:text-4xl lg:text-6xl ${idx === 0 ? 'bg-gradient-to-br from-yellow-600 to-amber-600' : 'bg-gradient-to-br from-purple-600 to-blue-600'}`}>
                     {player.name.charAt(0)}
                   </AvatarFallback>
                 </Avatar>
