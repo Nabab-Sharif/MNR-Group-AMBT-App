@@ -237,7 +237,7 @@ const Home = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-full mx-auto px-0 py-8 space-y-12">
+      <main className="flex-1 w-full max-w-full px-4 py-8 space-y-12">
         {/* Enhanced Match Slideshow with Player Photos */}
         <EnhancedMatchSlideshow />
 
