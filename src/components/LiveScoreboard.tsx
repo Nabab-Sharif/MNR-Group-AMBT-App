@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Maximize2, Camera, Download, Share2, Trash2, Edit, StopCircle, X } from "lucide-react";
 import { validatePhotoFile } from "@/lib/validation";
 import { playScoreSound } from "@/lib/soundEffects";
-import { formatTimeToTwelveHour } from "@/lib/utils";
+import { formatTimeToTwelveHour, getMatchSetLabel } from "@/lib/utils";
 import html2canvas from "html2canvas";
 import logo from "@/assets/logo.jpg";
 
@@ -26,6 +26,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
   const [team1Player2Scores, setTeam1Player2Scores] = useState<number[]>(Array(16).fill(0));
   const [team2Player1Scores, setTeam2Player1Scores] = useState<number[]>(Array(16).fill(0));
   const [team2Player2Scores, setTeam2Player2Scores] = useState<number[]>(Array(16).fill(0));
+  const [setLabel, setSetLabel] = useState<string | undefined>(match.setLabel);
   const [winner, setWinner] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [flashTeam1, setFlashTeam1] = useState(false);
@@ -33,6 +34,38 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
   const scoreboardRef = useRef<HTMLDivElement>(null);
 
   const flashTimeouts = useRef<{ [k: string]: number | null }>({ t1: null, t2: null });
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadSetLabel = async () => {
+      if (match.setLabel) {
+        setSetLabel(match.setLabel);
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("matches")
+        .select("id,date,group_name,team1_name,team2_name,match_number")
+        .eq("date", match.date)
+        .eq("group_name", match.group_name)
+        .eq("team1_name", match.team1_name)
+        .eq("team2_name", match.team2_name);
+
+      if (error) {
+        console.error("Could not load live match set sequence.", error);
+        return;
+      }
+
+      if (!cancelled) {
+        setSetLabel(getMatchSetLabel(match, data || []));
+      }
+    };
+
+    void loadSetLabel();
+    return () => {
+      cancelled = true;
+    };
+  }, [match.id, match.setLabel, match.date, match.group_name, match.team1_name, match.team2_name]);
 
   useEffect(() => {
     return () => {
@@ -389,12 +422,12 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
     const row1 = scores.slice(0, 8);
     const row2 = scores.slice(8, 16);
     
-    const baseClasses = teamColor === 'cyan' 
-      ? 'border-cyan-600 text-cyan-800 bg-white/80' 
-      : 'border-purple-400 text-purple-700 bg-white/80';
+    const baseClasses = teamColor === 'cyan'
+      ? 'border-primary/50 text-foreground bg-background/70'
+      : 'border-secondary/50 text-foreground bg-background/70';
     const activeClasses = teamColor === 'cyan'
-      ? 'bg-gradient-to-br from-emerald-400 to-teal-500 border-emerald-500 text-white shadow-lg shadow-emerald-400/50'
-      : 'bg-gradient-to-br from-rose-400 to-pink-500 border-rose-500 text-white shadow-lg shadow-rose-400/50';
+      ? 'bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/30'
+      : 'bg-secondary border-secondary text-secondary-foreground shadow-lg shadow-secondary/30';
     
     return (
       <div className="space-y-1">
@@ -456,8 +489,10 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
     teamColor: 'cyan' | 'purple';
   }) => {
     const performance = Math.round((total / 16) * 100);
-    const avatarBg = teamColor === 'cyan' ? 'bg-white border-cyan-300' : 'bg-white border-purple-300';
-    const avatarText = teamColor === 'cyan' ? 'text-cyan-600' : 'text-purple-600';
+    const avatarBg = teamColor === 'cyan'
+      ? 'bg-background border-primary/50'
+      : 'bg-background border-secondary/50';
+    const avatarText = teamColor === 'cyan' ? 'text-primary' : 'text-secondary';
     
     return (
       <div className="flex-1 min-w-0">
@@ -481,16 +516,16 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
               )}
             </div>
             {isAdmin && (
-              <label className="absolute -bottom-1 -right-1 bg-orange-500 rounded-full p-1 cursor-pointer shadow-lg hover:bg-orange-600 transition">
-                <Camera className="h-2.5 w-2.5 text-white" />
+              <label className="absolute -bottom-1 -right-1 bg-accent text-accent-foreground rounded-full p-1 cursor-pointer shadow-lg hover:opacity-80 transition">
+                <Camera className="h-2.5 w-2.5" />
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload(e, photoKey)} />
               </label>
             )}
           </div>
           
           {/* Name */}
-          <div className="text-white font-bold text-sm sm:text-base md:text-lg truncate max-w-full px-1">{name}</div>
-          <div className="text-white text-sm sm:text-base md:text-lg truncate max-w-full px-1">{label} Perf: {performance}%</div>
+          <div className="text-foreground font-bold text-sm sm:text-base md:text-lg truncate max-w-full px-1">{name}</div>
+          <div className="text-foreground/80 text-sm sm:text-base md:text-lg truncate max-w-full px-1">{label} Perf: {performance}%</div>
           
           {/* Score Circles */}
           <div className="mt-2">
@@ -499,7 +534,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
           
           {/* Score Button */}
           <div className="mt-2">
-            <div className="bg-orange-600 text-white px-3 sm:px-4 py-1 rounded-full text-[20px] sm:text-xs md:text-lg font-bold shadow-lg">
+            <div className={`${teamColor === 'cyan' ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'} px-3 sm:px-4 py-1 rounded-full text-[20px] sm:text-xs md:text-lg font-bold shadow-lg`}>
               Score: {total}
             </div>
           </div>
@@ -511,32 +546,32 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
   return (
     <div className="w-full">
       {/* Main Scoreboard */}
-      <div ref={scoreboardRef} className="bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 rounded-2xl overflow-hidden shadow-2xl hover:shadow-2xl hover:shadow-amber-400/30 transition-all duration-300">
+      <div ref={scoreboardRef} className="bg-background text-foreground border border-border rounded-2xl overflow-hidden shadow-2xl transition-all duration-300">
         {/* Header */}
-        <div className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-400 text-center py-2 sm:py-3">
-          <h1 className="text-slate-900 font-bold text-xs sm:text-sm md:text-base lg:text-lg tracking-wide">
+        <div className="bg-primary text-primary-foreground text-center py-2 sm:py-3">
+          <h1 className="font-bold text-xs sm:text-sm md:text-base lg:text-lg tracking-wide">
             🏸 ANIS MEMORIAL BADMINTON TOURNAMENT 2026-2027 🏸
           </h1>
         </div>
         
         {/* Organized By Bar */}
-        <div className="bg-gradient-to-r from-cyan-500 to-sky-500 text-center py-1.5">
-          <p className="text-white text-[10px] sm:text-xs font-medium">✨ Organized by MNR Group ✨</p>
+        <div className="bg-secondary text-secondary-foreground text-center py-1.5">
+          <p className="text-[10px] sm:text-xs font-medium">✨ Organized by MNR Group ✨</p>
         </div>
 
         {/* Main Content - Two Column Layout */}
         <div className="p-2 sm:p-3 md:p-4" data-scoreboard>
           <div className="flex flex-col lg:flex-row gap-2 sm:gap-3 md:gap-4">
             {/* Team 1 Section */}
-            <div className={`flex-1 bg-gradient-to-br from-indigo-500 via-indigo-600 to-blue-600 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl ${flashTeam1 ? 'ring-4 ring-cyan-300/60 shadow-[0_0_40px_rgba(34,211,238,0.20)] scale-[1.01]' : ''}`}>
+            <div style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.35), hsl(var(--card)) 60%, hsl(var(--primary) / 0.2))' }} className={`flex-1 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl ${flashTeam1 ? 'ring-4 ring-primary/40 shadow-lg scale-[1.01]' : ''}`}>
               {/* Team Header */}
-              <div className="bg-indigo-400/30 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mb-2 sm:mb-3 text-center border border-indigo-300/40">
-                <h3 className="text-white font-bold text-sm sm:text-base md:text-lg">{match.team1_name}</h3>
-                <p className="text-white text-sm sm:text-base md:text-lg">{match.team1_leader} (Leader)</p>
+              <div className="bg-background/25 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mb-2 sm:mb-3 text-center border border-border/50">
+                <h3 className="text-foreground font-bold text-sm sm:text-base md:text-lg">{match.team1_name}</h3>
+                <p className="text-foreground/80 text-sm sm:text-base md:text-lg">{match.team1_leader} (Leader)</p>
               </div>
               
               {/* Date/Time Bar */}
-              <div className="bg-indigo-400/30 rounded-lg  px-2 sm:px-3 py-1 sm:py-1.5 text-white text-sm md:text-lg text-[10px] sm:text-xs mb-2 sm:mb-3 text-center flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
+              <div className="bg-background/20 rounded-lg border border-border/40 px-2 sm:px-3 py-1 sm:py-1.5 text-foreground text-sm md:text-lg text-[10px] sm:text-xs mb-2 sm:mb-3 text-center flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
                 <span>📅 {match.date}</span>
                 <span className="hidden sm:inline">|</span>
                 <span>⏰ {formatTimeToTwelveHour(match.match_time)}</span>
@@ -575,15 +610,15 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
               </div>
               
               {/* Total Bar */}
-              <div className={`bg-gradient-to-br from-cyan-500 to-blue-600 text-white font-bold text-2xl sm:text-3xl md:text-5xl lg:text-5xl px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg ${flashTeam1 ? 'scale-105 transition-transform duration-300' : ''}`}>
-                <div className="text-white/90 text-[10px] sm:text-xs font-medium">Total</div>
-                <div className="text-white font-bold text-lg sm:text-xl">{team1Total}</div>
+              <div className={`bg-primary text-primary-foreground font-bold text-2xl sm:text-3xl md:text-5xl lg:text-5xl px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg ${flashTeam1 ? 'scale-105 transition-transform duration-300' : ''}`}>
+                <div className="text-primary-foreground/80 text-[10px] sm:text-xs font-medium">Total</div>
+                <div className="font-bold text-lg sm:text-xl">{team1Total}</div>
               </div>
               
               {/* Result Bar */}
-              <div className="bg-indigo-400/30 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 text-center">
-                <div className="text-white/90 text-[10px] sm:text-xs font-medium">Result</div>
-                <div className="text-white font-bold text-xs sm:text-sm">
+              <div className="bg-background/25 border border-border/40 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 text-center">
+                <div className="text-muted-foreground text-[10px] sm:text-xs font-medium">Result</div>
+                <div className="text-foreground font-bold text-xs sm:text-sm">
                   {team1Total >= 15 ? '🏆 Win' : team2Total >= 15 ? '❌ Lost' : ''}
                 </div>
               </div>
@@ -591,25 +626,37 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
 
             {/* Center VS Section */}
             <div className="flex lg:flex-col items-center justify-center gap-2 sm:gap-3 py-2 lg:py-0 lg:px-2">
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className={`bg-gradient-to-br from-cyan-500 to-blue-600 text-white font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg ${flashTeam1 ? 'scale-110 transition-transform duration-300' : ''}`}>{team1Total}</div>
-                <div className="bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-sm sm:text-base md:text-lg px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg shadow-lg">
-                  VS
+              <div className="flex flex-col items-center justify-center gap-2">
+                {setLabel && (
+                  <span className="rounded-full border border-primary/50 bg-primary/15 px-3 py-1 text-[10px] font-black tracking-wide text-foreground sm:text-xs lg:text-sm">
+                    {setLabel}
+                  </span>
+                )}
+                {match.status === 'live' && (
+                  <span className="animate-pulse rounded-full bg-destructive px-3 py-1 text-[10px] font-black tracking-wider text-destructive-foreground shadow-lg shadow-destructive/40 ring-2 ring-destructive/40 sm:text-xs">
+                    LIVE
+                  </span>
+                )}
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className={`bg-primary text-primary-foreground font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg ${flashTeam1 ? 'scale-110 transition-transform duration-300' : ''}`}>{team1Total}</div>
+                  <div className="bg-accent text-accent-foreground font-bold text-sm sm:text-base md:text-lg px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg shadow-lg">
+                    VS
+                  </div>
+                  <div className={`bg-secondary text-secondary-foreground font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg ${flashTeam2 ? 'scale-110 transition-transform duration-300' : ''}`}>{team2Total}</div>
                 </div>
-                <div className={`bg-gradient-to-br from-purple-500 to-violet-600 text-white font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg ${flashTeam2 ? 'scale-110 transition-transform duration-300' : ''}`}>{team2Total}</div>
               </div>
             </div>
 
             {/* Team 2 Section */}
-            <div className={`flex-1 bg-gradient-to-br from-purple-500 to-violet-600 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl ${flashTeam2 ? 'ring-4 ring-rose-300/60 shadow-[0_0_40px_rgba(236,72,153,0.20)] scale-[1.01]' : ''}`}>
+            <div style={{ background: 'linear-gradient(135deg, hsl(var(--secondary) / 0.35), hsl(var(--card)) 60%, hsl(var(--secondary) / 0.2))' }} className={`flex-1 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl ${flashTeam2 ? 'ring-4 ring-secondary/40 shadow-lg scale-[1.01]' : ''}`}>
               {/* Team Header */}
-              <div className="bg-purple-400/40 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mb-2 sm:mb-3 text-center border border-purple-300/30">
-                <h3 className="text-white font-bold text-sm sm:text-base md:text-lg">{match.team2_name}</h3>
-                <p className="text-white text-sm sm:text-base md:text-lg">{match.team2_leader} (Leader)</p>
+              <div className="bg-background/25 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mb-2 sm:mb-3 text-center border border-border/50">
+                <h3 className="text-foreground font-bold text-sm sm:text-base md:text-lg">{match.team2_name}</h3>
+                <p className="text-foreground/80 text-sm sm:text-base md:text-lg">{match.team2_leader} (Leader)</p>
               </div>
               
               {/* Venue Bar */}
-              <div className="bg-purple-300/30 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-white text-sm sm:text-base md:text-lg mb-2 sm:mb-3 text-center">
+              <div className="bg-background/20 rounded-lg border border-border/40 px-2 sm:px-3 py-1 sm:py-1.5 text-foreground text-sm sm:text-base md:text-lg mb-2 sm:mb-3 text-center">
                 📍 Venue: {match.venue}
               </div>
               
@@ -644,15 +691,15 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
               </div>
               
               {/* Total Bar */}
-              <div className={`bg-gradient-to-r from-fuchsia-500 to-violet-600 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg ${flashTeam2 ? 'scale-105 transition-transform duration-300' : ''}`}>
-                <div className="text-white/90 text-[10px] sm:text-xs font-medium">Total</div>
-                <div className="text-white font-bold text-lg sm:text-xl">{team2Total}</div>
+              <div className={`bg-secondary text-secondary-foreground rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg ${flashTeam2 ? 'scale-105 transition-transform duration-300' : ''}`}>
+                <div className="text-secondary-foreground/80 text-[10px] sm:text-xs font-medium">Total</div>
+                <div className="font-bold text-lg sm:text-xl">{team2Total}</div>
               </div>
               
               {/* Result Bar */}
-              <div className="bg-purple-300/40 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 text-center">
-                <div className="text-white/90 text-[10px] sm:text-xs font-medium">Result</div>
-                <div className="text-white font-bold text-xs sm:text-sm">
+              <div className="bg-background/25 border border-border/40 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 text-center">
+                <div className="text-muted-foreground text-[10px] sm:text-xs font-medium">Result</div>
+                <div className="text-foreground font-bold text-xs sm:text-sm">
                   {team2Total >= 15 ? '🏆 Win' : team1Total >= 15 ? '❌ Lost' : ''}
                 </div>
               </div>
@@ -669,7 +716,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
             onClick={() => setIsFullscreen(true)} 
             variant="outline" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 text-blue-600 border-blue-600 hover:bg-blue-50"
+            className="h-8 w-8 sm:h-9 sm:w-9 text-primary border-primary hover:bg-primary/10"
             title="Fullscreen View"
           >
             <Maximize2 className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -680,7 +727,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
             onClick={handleDownload} 
             variant="outline" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 text-green-600 border-green-600 hover:bg-green-50"
+            className="h-8 w-8 sm:h-9 sm:w-9 text-secondary border-secondary hover:bg-secondary/10"
             title="Download Scoreboard"
           >
             <Download className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -691,14 +738,14 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
             onClick={handleWhatsAppShare} 
             variant="outline" 
             size="icon" 
-            className="h-8 w-8 sm:h-9 sm:w-9 text-green-500 border-green-500 hover:bg-green-50"
+            className="h-8 w-8 sm:h-9 sm:w-9 text-accent border-accent hover:bg-accent/10"
             title="Share on WhatsApp"
           >
             <Share2 className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
           
           {onStop && (
-            <Button onClick={onStop} variant="outline" size="sm" className="gap-1 text-amber-600 border-amber-600 hover:bg-amber-50 text-xs sm:text-sm">
+            <Button onClick={onStop} variant="outline" size="sm" className="gap-1 text-destructive border-destructive hover:bg-destructive/10 text-xs sm:text-sm">
               <StopCircle className="h-3 w-3 sm:h-4 sm:w-4" /> End Match
             </Button>
           )}
@@ -717,12 +764,12 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
 
       {/* Fullscreen Modal */}
       {isFullscreen && (
-        <div className="fixed inset-0 z-50 bg-slate-950 overflow-auto">
+        <div className="fixed inset-0 z-50 bg-background text-foreground overflow-auto">
           <Button
             onClick={() => setIsFullscreen(false)}
             size="icon"
             variant="ghost"
-            className="absolute top-4 right-4 z-10 bg-white/10 hover:bg-white/20 text-white h-10 w-10"
+            className="absolute top-4 right-4 z-10 bg-card/80 hover:bg-muted text-foreground h-10 w-10"
           >
             <X className="h-6 w-6" />
           </Button>
@@ -730,30 +777,30 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
           <div className="min-h-screen flex items-center justify-center p-2 sm:p-4 md:p-6">
             <div className="w-full">
               {/* Fullscreen Scoreboard Content */}
-              <div data-scoreboard ref={scoreboardRef} className="bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 rounded-2xl overflow-hidden shadow-2xl">
+              <div data-scoreboard ref={scoreboardRef} className="bg-background text-foreground border border-border rounded-2xl overflow-hidden shadow-2xl">
                 {/* Header */}
-                <div className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-400 text-center py-3 sm:py-4">
-                  <h1 className="text-slate-900 font-bold text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide">
+                <div className="bg-primary text-primary-foreground text-center py-3 sm:py-4">
+                  <h1 className="font-bold text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide">
                     🏸 ANIS MEMORIAL BADMINTON TOURNAMENT 2026-2027 🏸
                   </h1>
                 </div>
                 
                 {/* Organized By Bar */}
-                <div className="bg-gradient-to-r from-cyan-500 to-sky-500 text-center py-2">
-                  <p className="text-white text-xs md:text-3xl sm:text-sm font-medium">✨ Organized by MNR Group ✨</p>
+                <div className="bg-secondary text-secondary-foreground text-center py-2">
+                  <p className="text-xs md:text-3xl sm:text-sm font-medium">✨ Organized by MNR Group ✨</p>
                 </div>
 
                 {/* Main Content */}
                 <div className="p-4 sm:p-6 md:p-8">
                   <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 md:gap-8">
                     {/* Team 1 Section */}
-                    <div className="flex-1 bg-gradient-to-br from-indigo-500 via-indigo-600 to-blue-600 rounded-2xl p-4 sm:p-6 shadow-xl">
-                      <div className="bg-indigo-400/30 rounded-lg px-4 py-2 sm:py-3 mb-4 text-center border border-indigo-300/40">
-                        <h3 className="text-white font-bold text-lg sm:text-xl md:text-2xl">{match.team1_name}</h3>
-                        <p className="text-white text-lg sm:text-xl md:text-2xl">{match.team1_leader} (Leader)</p>
+                    <div style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.35), hsl(var(--card)) 60%, hsl(var(--primary) / 0.2))' }} className="flex-1 rounded-2xl p-4 sm:p-6 shadow-xl">
+                      <div className="bg-background/25 rounded-lg px-4 py-2 sm:py-3 mb-4 text-center border border-border/50">
+                        <h3 className="text-foreground font-bold text-lg sm:text-xl md:text-2xl">{match.team1_name}</h3>
+                        <p className="text-foreground/80 text-lg sm:text-xl md:text-2xl">{match.team1_leader} (Leader)</p>
                       </div>
                       
-                      <div className="bg-indigo-400/30 rounded-lg  px-2 sm:px-3 py-1 sm:py-1.5 text-white text-sm md:text-lg text-[10px] sm:text-xs mb-2 sm:mb-3 text-center flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
+                      <div className="bg-background/20 border border-border/40 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-foreground text-sm md:text-lg text-[10px] sm:text-xs mb-2 sm:mb-3 text-center flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
                         <span>📅 {match.date}</span>
                         <span>⏰ {formatTimeToTwelveHour(match.match_time)}</span>
                         <span>❤️ {match.day}</span>
@@ -763,43 +810,43 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
                       <div className="flex gap-4 sm:gap-6">
                         {/* Player 1 */}
                         <div className="flex-1 flex flex-col items-center">
-                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-white border-4 border-indigo-300 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-background border-4 border-primary/50 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
                             {match.team1_player1_photo ? (
                               <img src={match.team1_player1_photo} alt={match.team1_player1_name} className="w-full h-full object-cover aspect-square" />
                             ) : (
-                              <span className="text-indigo-600">{match.team1_player1_name.charAt(0).toUpperCase()}</span>
+                              <span className="text-primary">{match.team1_player1_name.charAt(0).toUpperCase()}</span>
                             )}
                           </div>
-                          <div className="text-white font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team1_player1_name}</div>
-                          <div className="text-white text-sm sm:text-base md:text-lg mt-2 text-center">1st Men Perf: {Math.round((team1Player1Total / 16) * 100)}%</div>
+                          <div className="text-foreground font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team1_player1_name}</div>
+                          <div className="text-foreground/80 text-sm sm:text-base md:text-lg mt-2 text-center">1st Men Perf: {Math.round((team1Player1Total / 16) * 100)}%</div>
                           <div className="mt-3">{renderScoreCircles(team1Player1Scores, 1, 1, 'cyan')}</div>
-                          <div className="mt-3 bg-indigo-400/30 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team1Player1Total}</div>
+                          <div className="mt-3 bg-primary/15 text-foreground px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team1Player1Total}</div>
                         </div>
                         
                         {/* Player 2 */}
                         <div className="flex-1 flex flex-col items-center">
-                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-white border-4 border-cyan-300 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-background border-4 border-primary/50 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
                             {match.team1_player2_photo ? (
                               <img src={match.team1_player2_photo} alt={match.team1_player2_name} className="w-full h-full object-cover aspect-square" />
                             ) : (
-                              <span className="text-cyan-600">{match.team1_player2_name.charAt(0).toUpperCase()}</span>
+                              <span className="text-primary">{match.team1_player2_name.charAt(0).toUpperCase()}</span>
                             )}
                           </div>
-                          <div className="text-white font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team1_player2_name}</div>
-                          <div className="text-white text-sm sm:text-base md:text-lg mt-2 text-center">2nd Men Perf: {Math.round((team1Player2Total / 16) * 100)}%</div>
+                          <div className="text-foreground font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team1_player2_name}</div>
+                          <div className="text-foreground/80 text-sm sm:text-base md:text-lg mt-2 text-center">2nd Men Perf: {Math.round((team1Player2Total / 16) * 100)}%</div>
                           <div className="mt-3">{renderScoreCircles(team1Player2Scores, 1, 2, 'cyan')}</div>
-                          <div className="mt-3 bg-indigo-400/30 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team1Player2Total}</div>
+                          <div className="mt-3 bg-primary/15 text-foreground px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team1Player2Total}</div>
                         </div>
                       </div>
                       
-                      <div className="bg-gradient-to-br from-cyan-500 to-blue-600 text-white font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg rounded-lg">
-                        <div className="text-white/90 text-xs sm:text-sm font-medium">Total</div>
-                        <div className="text-white font-bold text-2xl sm:text-3xl">{team1Total}</div>
+                      <div className="bg-primary text-primary-foreground font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg rounded-lg">
+                        <div className="text-primary-foreground/80 text-xs sm:text-sm font-medium">Total</div>
+                        <div className="font-bold text-2xl sm:text-3xl">{team1Total}</div>
                       </div>
                       
-                      <div className="bg-gradient-to-br from-cyan-500 to-blue-600 text-white text-2xl sm:text-3xl md:text-4xl lg:text-5xl rounded-lg px-4 py-3 mt-3 text-center">
-                        <div className="text-white/90 text-xs sm:text-sm font-medium">Result</div>
-                        <div className="text-white font-bold text-sm sm:text-base">
+                      <div className="bg-background/25 border border-border/40 text-foreground text-2xl sm:text-3xl md:text-4xl lg:text-5xl rounded-lg px-4 py-3 mt-3 text-center">
+                        <div className="text-muted-foreground text-xs sm:text-sm font-medium">Result</div>
+                        <div className="font-bold text-sm sm:text-base">
                           {team1Total >= 15 ? '🏆 Win' : team2Total >= 15 ? '❌ Lost' : ''}
                         </div>
                       </div>
@@ -807,23 +854,35 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
 
                     {/* Center VS Section */}
                     <div className="flex lg:flex-col items-center justify-center gap-4 py-4 lg:py-0 lg:px-4">
-                      <div className="flex items-center gap-4 sm:gap-5">
-                        <div className="bg-gradient-to-br from-cyan-500 to-blue-600 text-white font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg">{team1Total}</div>
-                        <div className="bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-lg sm:text-xl md:text-2xl px-4 sm:px-6 py-2 rounded-lg shadow-lg">
-                          VS
+                      <div className="flex flex-col items-center justify-center gap-3">
+                        {setLabel && (
+                          <span className="rounded-full border border-primary/50 bg-primary/15 px-4 py-1 text-xs font-black tracking-wide text-foreground sm:text-sm md:text-base">
+                            {setLabel}
+                          </span>
+                        )}
+                        {match.status === "live" && (
+                          <span className="animate-pulse rounded-full bg-destructive px-4 py-1 text-xs font-black tracking-wider text-destructive-foreground shadow-lg shadow-destructive/40 ring-2 ring-destructive/40 sm:text-sm">
+                            LIVE
+                          </span>
+                        )}
+                        <div className="flex items-center gap-4 sm:gap-5">
+                          <div className={`bg-primary text-primary-foreground font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg ${flashTeam1 ? 'scale-110 transition-transform duration-300' : ''}`}>{team1Total}</div>
+                          <div className="bg-accent text-accent-foreground font-bold text-lg sm:text-xl md:text-2xl px-4 sm:px-6 py-2 rounded-lg shadow-lg">
+                            VS
+                          </div>
+                          <div className={`bg-secondary text-secondary-foreground font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg ${flashTeam2 ? 'scale-110 transition-transform duration-300' : ''}`}>{team2Total}</div>
                         </div>
-                        <div className="bg-gradient-to-br from-purple-500 to-violet-600 text-white font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg">{team2Total}</div>
                       </div>
                     </div>
 
                     {/* Team 2 Section */}
-                    <div className="flex-1 bg-gradient-to-br from-purple-500 to-violet-600 rounded-2xl p-4 sm:p-6 shadow-xl">
-                      <div className="bg-purple-400/40 rounded-lg px-4 py-2 sm:py-3 mb-4 text-center border border-purple-300/30">
-                        <h3 className="text-white font-bold text-lg sm:text-xl md:text-2xl">{match.team2_name}</h3>
-                        <p className="text-white text-lg sm:text-xl md:text-2xl">{match.team2_leader} (Leader)</p>
+                    <div style={{ background: 'linear-gradient(135deg, hsl(var(--secondary) / 0.35), hsl(var(--card)) 60%, hsl(var(--secondary) / 0.2))' }} className="flex-1 rounded-2xl p-4 sm:p-6 shadow-xl">
+                      <div className="bg-background/25 rounded-lg px-4 py-2 sm:py-3 mb-4 text-center border border-border/50">
+                        <h3 className="text-foreground font-bold text-lg sm:text-xl md:text-2xl">{match.team2_name}</h3>
+                        <p className="text-foreground/80 text-lg sm:text-xl md:text-2xl">{match.team2_leader} (Leader)</p>
                       </div>
                       
-                      <div className="bg-purple-300/30 rounded-lg  px-2 sm:px-3 py-1 sm:py-1.5 text-white text-sm md:text-lg text-[10px] sm:text-xs mb-2 sm:mb-3 text-center flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
+                      <div className="bg-background/20 border border-border/40 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-foreground text-sm md:text-lg text-[10px] sm:text-xs mb-2 sm:mb-3 text-center flex items-center justify-center gap-1 sm:gap-2 flex-wrap">
                         📍 Venue: {match.venue}
                       </div>
                       
@@ -831,43 +890,43 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
                       <div className="flex gap-4 sm:gap-6">
                         {/* Player 1 */}
                         <div className="flex-1 flex flex-col items-center">
-                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-white border-4 border-purple-300 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-background border-4 border-secondary/50 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
                             {match.team2_player1_photo ? (
                               <img src={match.team2_player1_photo} alt={match.team2_player1_name} className="w-full h-full object-cover aspect-square" />
                             ) : (
-                              <span className="text-purple-600">{match.team2_player1_name.charAt(0).toUpperCase()}</span>
+                              <span className="text-secondary">{match.team2_player1_name.charAt(0).toUpperCase()}</span>
                             )}
                           </div>
-                          <div className="text-white font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team2_player1_name}</div>
-                          <div className="text-white text-sm sm:text-base md:text-lg mt-2 text-center">1st Men Perf: {Math.round((team2Player1Total / 16) * 100)}%</div>
+                          <div className="text-foreground font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team2_player1_name}</div>
+                          <div className="text-foreground/80 text-sm sm:text-base md:text-lg mt-2 text-center">1st Men Perf: {Math.round((team2Player1Total / 16) * 100)}%</div>
                           <div className="mt-3">{renderScoreCircles(team2Player1Scores, 2, 1, 'purple')}</div>
-                          <div className="mt-3 bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team2Player1Total}</div>
+                          <div className="mt-3 bg-secondary/15 text-foreground px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team2Player1Total}</div>
                         </div>
                         
                         {/* Player 2 */}
                         <div className="flex-1 flex flex-col items-center">
-                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-white border-4 border-purple-300 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
+                          <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 aspect-square rounded-full bg-background border-4 border-secondary/50 flex items-center justify-center text-2xl sm:text-3xl font-bold shadow-lg overflow-hidden flex-shrink-0">
                             {match.team2_player2_photo ? (
                               <img src={match.team2_player2_photo} alt={match.team2_player2_name} className="w-full h-full object-cover aspect-square" />
                             ) : (
-                              <span className="text-purple-600">{match.team2_player2_name.charAt(0).toUpperCase()}</span>
+                              <span className="text-secondary">{match.team2_player2_name.charAt(0).toUpperCase()}</span>
                             )}
                           </div>
-                          <div className="text-white font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team2_player2_name}</div>
-                          <div className="text-white text-sm sm:text-base md:text-lg mt-2 text-center">2nd Men Perf: {Math.round((team2Player2Total / 16) * 100)}%</div>
+                          <div className="text-foreground font-bold text-sm sm:text-base md:text-lg mt-2 text-center">{match.team2_player2_name}</div>
+                          <div className="text-foreground/80 text-sm sm:text-base md:text-lg mt-2 text-center">2nd Men Perf: {Math.round((team2Player2Total / 16) * 100)}%</div>
                           <div className="mt-3">{renderScoreCircles(team2Player2Scores, 2, 2, 'purple')}</div>
-                          <div className="mt-3 bg-gradient-to-r from-fuchsia-500 to-violet-600 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team2Player2Total}</div>
+                          <div className="mt-3 bg-secondary/15 text-foreground px-4 py-1.5 rounded-full text-xs sm:text-sm md:text-lg font-bold shadow-lg">Score: {team2Player2Total}</div>
                         </div>
                       </div>
                       
-                      <div className="bg-gradient-to-r from-fuchsia-500 to-violet-600 rounded-lg px-4 py-3 mt-4 text-center shadow-lg">
-                        <div className="text-white/90 text-xs sm:text-sm font-medium">Total</div>
-                        <div className="text-white font-bold text-2xl sm:text-3xl">{team2Total}</div>
+                      <div className="bg-secondary text-secondary-foreground rounded-lg px-4 py-3 mt-4 text-center shadow-lg">
+                        <div className="text-secondary-foreground/80 text-xs sm:text-sm font-medium">Total</div>
+                        <div className="font-bold text-2xl sm:text-3xl">{team2Total}</div>
                       </div>
                       
-                      <div className="bg-purple-300/40 rounded-lg px-4 py-3 mt-3 text-center">
-                        <div className="text-white/90 text-xs sm:text-sm font-medium">Result</div>
-                        <div className="text-white font-bold text-sm sm:text-base">
+                      <div className="bg-background/25 border border-border/40 rounded-lg px-4 py-3 mt-3 text-center">
+                        <div className="text-muted-foreground text-xs sm:text-sm font-medium">Result</div>
+                        <div className="text-foreground font-bold text-sm sm:text-base">
                           {team2Total >= 15 ? '🏆 Win' : team1Total >= 15 ? '❌ Lost' : ''}
                         </div>
                       </div>
@@ -882,7 +941,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
                   onClick={handleDownload} 
                   variant="outline" 
                   size="icon" 
-                  className="h-12 w-12 bg-white/10 hover:bg-white/20 border-white/30 text-white"
+                  className="h-12 w-12 bg-card/80 hover:bg-muted border-border text-foreground"
                   title="Download"
                 >
                   <Download className="h-6 w-6" />
@@ -891,7 +950,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
                   onClick={handleWhatsAppShare} 
                   variant="outline" 
                   size="icon" 
-                  className="h-12 w-12 bg-green-600/20 hover:bg-green-600/40 border-green-500/50 text-green-400"
+                  className="h-12 w-12 bg-secondary/10 hover:bg-secondary/20 border-secondary/50 text-secondary"
                   title="Share on WhatsApp"
                 >
                   <Share2 className="h-6 w-6" />

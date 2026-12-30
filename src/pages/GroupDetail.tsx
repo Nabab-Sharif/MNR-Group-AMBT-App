@@ -434,13 +434,13 @@ const GroupDetail = () => {
           
           {/* Search Input */}
           <div className="relative mb-3 sm:mb-4">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-white/50" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               type="text"
               placeholder="Search team..."
               value={leaderboardSearch}
               onChange={(e) => setLeaderboardSearch(e.target.value)}
-              className="pl-10 text-sm sm:text-base bg-white/10 border-white/20 text-white placeholder:text-white/50"
+              className="pl-10 text-sm sm:text-base bg-background border-border text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
@@ -450,21 +450,21 @@ const GroupDetail = () => {
               return (
               <div
                 key={team.name}
-                className="p-3 sm:p-4 bg-white/10 rounded-lg border border-white/20 hover:bg-white/15 transition"
+                className="p-3 sm:p-4 bg-card rounded-lg border border-border hover:bg-muted transition"
               >
                 <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                   <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-                    <div className="text-lg sm:text-xl font-bold text-yellow-400 w-7 sm:w-8 text-center flex-shrink-0">
+                    <div className="text-lg sm:text-xl font-bold text-primary w-7 sm:w-8 text-center flex-shrink-0">
                       {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : rank}
                     </div>
-                    <span className="text-white font-semibold text-sm sm:text-base truncate">{team.name}</span>
+                    <span className="text-foreground font-semibold text-sm sm:text-base truncate">{team.name}</span>
                   </div>
-                  <span className="text-yellow-300 font-extrabold text-base sm:text-lg flex-shrink-0">{team.totalScore}</span>
+                  <span className="text-primary font-extrabold text-base sm:text-lg flex-shrink-0">{team.totalScore}</span>
                 </div>
-                <div className="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-white/70">
-                  {team.wins + team.losses > 0 && <span>📋Total Match: <span className="text-amber-300 font-bold">{Math.ceil((team.wins + team.losses) / 3)}</span></span>}
+                <div className="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground">
+                  {team.wins + team.losses > 0 && <span>📋Total Match: <span className="text-secondary font-bold">{Math.ceil((team.wins + team.losses) / 3)}</span></span>}
                   <span>🎯Total Wins Points: <span className="text-green-400 font-bold">{team.winPoints}</span></span>
-                  <span>🏅 Total Win Sets: <span className="text-amber-400 font-bold">{team.wins}</span></span>
+                  <span>🏅 Total Win Sets: <span className="text-green-400 font-bold">{team.wins}</span></span>
                   <span>❌ Total Loss Sets: <span className="text-red-400 font-bold">{team.losses}</span></span>
                   <span>📊 {team.winRate}</span>
                 </div>
@@ -472,7 +472,7 @@ const GroupDetail = () => {
             );
             })}
             {filteredLeaderboard.length === 0 && (
-              <div className="text-center py-8 text-white/50 text-sm sm:text-base">
+              <div className="text-center py-8 text-muted-foreground text-sm sm:text-base">
                 No teams found matching "{leaderboardSearch}"
               </div>
             )}
@@ -481,15 +481,15 @@ const GroupDetail = () => {
       </div>
 
       {/* Matches List */}
-      <Card className="p-4 sm:p-6 bg-gradient-to-br from-white/10 to-white/5 border-white/20 backdrop-blur">
+      <Card className="p-4 sm:p-6 bg-card border-border backdrop-blur">
         <div className="flex items-center justify-between mb-4 sm:mb-6 flex-wrap gap-2">
-          <h2 className="text-xl sm:text-2xl font-bold text-white">🏆 Completed Group Sets</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground">🏆 Completed Group Sets</h2>
           {matchesSearch && (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setMatchesSearch("")}
-              className="text-white/70 hover:text-white"
+              className="text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -498,13 +498,13 @@ const GroupDetail = () => {
 
         {/* Search Input */}
         <div className="relative mb-3 sm:mb-4">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-white/50" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search by team or venue..."
             value={matchesSearch}
             onChange={(e) => setMatchesSearch(e.target.value)}
-            className="pl-10 text-sm sm:text-base bg-white/10 border-white/20 text-white placeholder:text-white/50"
+            className="pl-10 text-sm sm:text-base bg-background border-border text-foreground placeholder:text-muted-foreground"
           />
         </div>
 
@@ -520,17 +520,17 @@ const GroupDetail = () => {
                   {/* Date Card Header */}
                   <button
                     onClick={() => setExpandedDate(expandedDate === date ? null : date)}
-                    className="w-full p-4 bg-gradient-to-r from-blue-600/30 to-purple-600/30 border border-blue-400/50 rounded-lg hover:from-blue-600/50 hover:to-purple-600/50 transition mb-2"
+                    className="w-full p-4 bg-primary/10 border border-primary/30 rounded-lg hover:bg-primary/15 transition mb-2"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">📅</span>
                         <div className="text-left">
-                          <div className="text-white font-bold text-lg">{date}</div>
-                          <div className="text-white/70 text-sm">{dateMatches.length} set{dateMatches.length > 1 ? 'es' : ''}</div>
+                          <div className="text-foreground font-bold text-lg">{date}</div>
+                          <div className="text-muted-foreground text-sm">{dateMatches.length} set{dateMatches.length > 1 ? 'es' : ''}</div>
                         </div>
                       </div>
-                      <span className="text-white text-2xl">
+                      <span className="text-foreground text-2xl">
                         {expandedDate === date ? '▼' : '▶'}
                       </span>
                     </div>
@@ -538,7 +538,7 @@ const GroupDetail = () => {
 
                   {/* Expanded match details */}
                   {expandedDate === date && (
-                    <div className="ml-4 pl-4 border-l-2 border-blue-400/50 space-y-3">
+                    <div className="ml-4 pl-4 border-l-2 border-primary/50 space-y-3">
                       {/* Group matches by team so same-team matches appear consecutively */}
                       {groupMatchesByTeam(dateMatches).map((match) => {
                                     const team1Seq = getTeamMatchSequence(match.team1_name)[match.id] || '-';
@@ -547,13 +547,13 @@ const GroupDetail = () => {
                                     return (
                                       <div
                                         key={match.id}
-                                        className="p-3 sm:p-4 bg-white/10 rounded-lg border border-white/20 hover:bg-white/15 transition"
+                                        className="p-3 sm:p-4 bg-background rounded-lg border border-border hover:bg-muted transition"
                                       >
                                         {/* Team Names Header - Team1 VS Team2 */}
-                                        <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/20">
-                                          <div className="text-white font-bold text-base sm:text-lg">{match.team1_name}</div>
-                                          <div className="text-white/70 font-bold text-sm">VS</div>
-                                          <div className="text-white font-bold text-base sm:text-lg">{match.team2_name}</div>
+                                        <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
+                                          <div className="text-foreground font-bold text-base sm:text-lg">{match.team1_name}</div>
+                                          <div className="text-muted-foreground font-bold text-sm">VS</div>
+                                          <div className="text-foreground font-bold text-base sm:text-lg">{match.team2_name}</div>
                                         </div>
 
                                         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
@@ -568,29 +568,29 @@ const GroupDetail = () => {
                                           >
                                             {match.status.toUpperCase()}
                                           </Badge>
-                                          <div className="text-white/70 text-sm">
+                                          <div className="text-muted-foreground text-sm">
                                             {match.match_time || "TBD"} • {match.venue || "TBD"}
                                           </div>
                                         </div>
 
                                         {/* Match Score */}
                                         <div className="grid grid-cols-3 gap-2 sm:gap-4 items-center mb-3">
-                                          <div className="text-right p-3 rounded-lg bg-blue-600/20 border-2 border-blue-400 animate-pulse">
-                                            <div className="text-white font-bold mb-2 text-sm sm:text-base">{match.team1_name}</div>
-                                            <div className="text-blue-400 text-2xl sm:text-3xl font-extrabold">{match.team1_score || 0}</div>
+                                          <div className="text-right p-3 rounded-lg bg-primary/10 border-2 border-primary/50 animate-pulse">
+                                            <div className="text-foreground font-bold mb-2 text-sm sm:text-base">{match.team1_name}</div>
+                                            <div className="text-primary text-2xl sm:text-3xl font-extrabold">{match.team1_score || 0}</div>
                                           </div>
                                           <div className="text-center">
-                                            <div className="text-white/50 font-bold text-lg">VS</div>
+                                            <div className="text-muted-foreground font-bold text-lg">VS</div>
                                           </div>
-                                          <div className="text-left p-3 rounded-lg bg-orange-600/20 border-2 border-orange-400 animate-pulse">
-                                            <div className="text-white font-bold mb-2 text-sm sm:text-base">{match.team2_name}</div>
-                                            <div className="text-orange-400 text-2xl sm:text-3xl font-extrabold">{match.team2_score || 0}</div>
+                                          <div className="text-left p-3 rounded-lg bg-secondary/10 border-2 border-secondary/50 animate-pulse">
+                                            <div className="text-foreground font-bold mb-2 text-sm sm:text-base">{match.team2_name}</div>
+                                            <div className="text-secondary text-2xl sm:text-3xl font-extrabold">{match.team2_score || 0}</div>
                                           </div>
                                         </div>
 
                                         {/* Winner */}
                                         {match.winner && (
-                                          <div className="text-center text-yellow-300 font-bold text-sm">
+                                          <div className="text-center text-primary font-bold text-sm">
                                             🏆 Winner: {match.winner}
                                           </div>
                                         )}
@@ -603,7 +603,7 @@ const GroupDetail = () => {
               );
             })
           ) : (
-            <div className="text-center py-12 text-white/50">
+            <div className="text-center py-12 text-muted-foreground">
               No matches found
             </div>
           )}
@@ -614,7 +614,7 @@ const GroupDetail = () => {
       <div className="mt-8 mb-8 text-center">
         <Button
           onClick={() => navigate("/")}
-          className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-3 rounded-lg font-bold text-lg"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-3 rounded-lg font-bold text-lg"
         >
           ← Back
         </Button>

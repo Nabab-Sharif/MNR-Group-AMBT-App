@@ -169,10 +169,10 @@ export default function PlayerProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <div className="text-white text-xl">Loading player profile...</div>
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="text-foreground text-xl">Loading player profile...</div>
         </div>
       </div>
     );
@@ -180,9 +180,9 @@ export default function PlayerProfilePage() {
 
   if (!player) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex flex-col items-center justify-center gap-4">
-        <div className="text-white text-xl">Player not found</div>
-        <Button onClick={() => navigate(-1)} variant="outline" className="text-white border-white hover:bg-white/10">
+      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center gap-4">
+        <div className="text-foreground text-xl">Player not found</div>
+        <Button onClick={() => navigate(-1)} variant="outline" className="text-foreground border-border hover:bg-muted">
           Go Back
         </Button>
       </div>
@@ -206,24 +206,8 @@ export default function PlayerProfilePage() {
         : historyFilter === "performance"
           ? "Match Performance"
         : "Match History";
-  const historyGlowClass = historyFilter === "points"
-    ? "from-orange-500 to-red-600"
-    : historyFilter === "won"
-      ? "from-green-500 to-emerald-600"
-      : historyFilter === "lost"
-        ? "from-red-500 to-pink-600"
-        : historyFilter === "performance"
-          ? "from-purple-500 to-violet-600"
-          : "from-cyan-500 to-purple-500";
-  const historyBackgroundClass = historyFilter === "points"
-    ? "from-orange-950 via-red-950 to-slate-900"
-    : historyFilter === "won"
-      ? "from-green-950 via-emerald-950 to-slate-900"
-      : historyFilter === "lost"
-        ? "from-red-950 via-pink-950 to-slate-900"
-        : historyFilter === "performance"
-          ? "from-purple-950 via-violet-950 to-slate-900"
-          : "from-slate-800 via-purple-900 to-slate-900";
+  const historyGlowClass = "from-primary to-secondary";
+  const historyBackgroundClass = "from-background via-card to-background";
 
   const handleStatCardKeyDown = (event: KeyboardEvent<HTMLDivElement>, filter: Exclude<HistoryFilter, null>) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -233,24 +217,24 @@ export default function PlayerProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-950 to-slate-900 flex flex-col">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
       {/* Animated Background Elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-cyan-500/20 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-        <div className="absolute top-1/2 right-1/4 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/10 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-secondary/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute top-1/2 right-1/4 w-96 h-96 bg-accent/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
       </div>
 
       {/* Header - Full Width */}
-      <div className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-400 text-center py-3 sm:py-4 shadow-2xl relative z-10">
-        <h1 className="text-slate-900 font-bold text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide">
+      <div className="bg-primary text-primary-foreground text-center py-3 sm:py-4 shadow-2xl relative z-10">
+        <h1 className="font-bold text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide">
           🏸 ANIS MEMORIAL BADMINTON TOURNAMENT 2026-2027 🏸
         </h1>
       </div>
 
       {/* Organized By Bar - Full Width */}
-      <div className="bg-gradient-to-r from-cyan-500 to-sky-500 text-center py-2 shadow-lg relative z-10">
-        <p className="text-white text-xs md:text-sm sm:text-sm font-medium">✨ Organized by MNR Group ✨</p>
+      <div className="bg-secondary text-secondary-foreground text-center py-2 shadow-lg relative z-10">
+        <p className="text-xs md:text-sm sm:text-sm font-medium">✨ Organized by MNR Group ✨</p>
       </div>
 
       {/* Main Content Area - Flex Grow */}
@@ -260,7 +244,7 @@ export default function PlayerProfilePage() {
           <Button
             onClick={() => navigate(-1)}
             variant="ghost"
-            className="text-white mb-6 hover:bg-white/20 hover:text-white transition-all"
+            className="text-foreground mb-6 hover:bg-muted hover:text-foreground transition-all"
           >
             <ArrowLeft className="h-5 w-5 mr-2" /> Back
           </Button>
@@ -268,39 +252,39 @@ export default function PlayerProfilePage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 mb-8">
           {/* Profile Header Card with 3D Effect */}
           <div className="relative lg:col-span-1">
-            <div className="absolute inset-0 bg-gradient-to-r from-cyan-500 via-purple-500 to-pink-500 rounded-2xl blur-xl opacity-50 animate-pulse"></div>
-          <Card className="relative bg-gradient-to-br from-slate-800 via-purple-900 to-slate-900 backdrop-blur-xl border-white/30 shadow-2xl">
+            <div className="absolute inset-0 bg-gradient-to-r from-primary/30 via-secondary/30 to-accent/30 rounded-2xl blur-xl opacity-50 animate-pulse"></div>
+          <Card className="relative bg-card/90 text-card-foreground backdrop-blur-xl border-border shadow-2xl">
             <CardContent className="p-8">
               <div className="flex flex-col items-center">
                 {/* Avatar with 3D Perspective */}
                 <div className="relative mb-6">
-                  <div className="absolute inset-0 bg-gradient-to-br from-cyan-400 to-purple-600 rounded-full blur-lg opacity-50 animate-pulse"></div>
-                  <div className="relative w-40 h-40 lg:w-56 lg:h-56 xl:w-64 xl:h-64 rounded-full bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center border-4 border-white/50 shadow-2xl overflow-hidden transform hover:scale-110 transition-transform duration-300">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary to-secondary rounded-full blur-lg opacity-40 animate-pulse"></div>
+                  <div className="relative w-40 h-40 lg:w-56 lg:h-56 xl:w-64 xl:h-64 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center border-4 border-border shadow-2xl overflow-hidden transform hover:scale-110 transition-transform duration-300">
                     {player.photo ? (
                       <img src={player.photo} alt={player.name} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-white text-6xl lg:text-7xl xl:text-8xl font-bold">{player.name.charAt(0).toUpperCase()}</span>
+                      <span className="text-primary-foreground text-6xl lg:text-7xl xl:text-8xl font-bold">{player.name.charAt(0).toUpperCase()}</span>
                     )}
                   </div>
                 </div>
 
                 {/* Name with Gradient */}
-                <h1 className="text-4xl md:text-5xl font-black bg-gradient-to-r from-cyan-300 via-white to-purple-300 bg-clip-text text-transparent mb-3">
+                <h1 className="text-4xl md:text-5xl font-black bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent mb-3">
                   {player.name}
                 </h1>
 
                 {/* Department & Unit Info */}
                 {(player.department || player.unit) && (
-                  <div className="flex flex-wrap justify-center gap-4 text-white/80 text-sm">
+                  <div className="flex flex-wrap justify-center gap-4 text-muted-foreground text-sm">
                     {player.department && (
-                      <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/20 hover:border-white/40 transition-all">
-                        <Building2 className="h-5 w-5 text-cyan-400" />
+                      <div className="flex items-center gap-2 bg-muted/60 px-4 py-2 rounded-full border border-border hover:border-primary/50 transition-all">
+                        <Building2 className="h-5 w-5 text-primary" />
                         <span>{player.department}</span>
                       </div>
                     )}
                     {player.unit && (
-                      <div className="flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full border border-white/20 hover:border-white/40 transition-all">
-                        <MapPin className="h-5 w-5 text-purple-400" />
+                      <div className="flex items-center gap-2 bg-muted/60 px-4 py-2 rounded-full border border-border hover:border-secondary/50 transition-all">
+                        <MapPin className="h-5 w-5 text-secondary" />
                         <span>{player.unit}</span>
                       </div>
                     )}
@@ -315,7 +299,7 @@ export default function PlayerProfilePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:col-span-2 mb-0">
           {/* Total Score Card */}
           <div
-            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             role="button"
             tabIndex={0}
             aria-label="Show points earned against each opponent"
@@ -323,21 +307,21 @@ export default function PlayerProfilePage() {
             onClick={() => setHistoryFilter("points")}
             onKeyDown={(event) => handleStatCardKeyDown(event, "points")}
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-orange-400 to-red-500 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
-            <Card className="relative bg-gradient-to-br from-orange-500 to-red-600 border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
+            <div className="absolute inset-0 bg-primary/30 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
+            <Card className="relative bg-primary text-primary-foreground border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
               <CardContent className="p-6 text-center">
                 <div className="flex justify-center mb-4">
-                  <Target className="h-12 w-12 text-white animate-bounce" />
+                  <Target className="h-12 w-12 text-primary-foreground animate-bounce" />
                 </div>
-                <div className="text-5xl font-black text-white mb-2">{player.total_score}</div>
-                <div className="text-white/90 text-sm font-semibold">Total Points</div>
+                <div className="text-5xl font-black text-primary-foreground mb-2">{player.total_score}</div>
+                <div className="text-primary-foreground/80 text-sm font-semibold">Total Points</div>
               </CardContent>
             </Card>
           </div>
 
           {/* Matches Won Card */}
           <div
-            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
             role="button"
             tabIndex={0}
             aria-label="Show matches won"
@@ -345,21 +329,21 @@ export default function PlayerProfilePage() {
             onClick={() => setHistoryFilter("won")}
             onKeyDown={(event) => handleStatCardKeyDown(event, "won")}
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-green-400 to-emerald-500 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
-            <Card className="relative bg-gradient-to-br from-green-500 to-emerald-600 border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
+            <div className="absolute inset-0 bg-secondary/30 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
+            <Card className="relative bg-secondary text-secondary-foreground border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
               <CardContent className="p-6 text-center">
                 <div className="flex justify-center mb-4">
-                  <Trophy className="h-12 w-12 text-white animate-bounce" style={{ animationDelay: '0.1s' }} />
+                  <Trophy className="h-12 w-12 text-secondary-foreground animate-bounce" style={{ animationDelay: '0.1s' }} />
                 </div>
-                <div className="text-5xl font-black text-white mb-2">{player.matches_won}</div>
-                <div className="text-white/90 text-sm font-semibold">Total Sets Won</div>
+                <div className="text-5xl font-black text-secondary-foreground mb-2">{player.matches_won}</div>
+                <div className="text-secondary-foreground/80 text-sm font-semibold">Total Sets Won</div>
               </CardContent>
             </Card>
           </div>
 
           {/* Matches Lost Card */}
           <div
-            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
             role="button"
             tabIndex={0}
             aria-label="Show matches lost"
@@ -367,21 +351,21 @@ export default function PlayerProfilePage() {
             onClick={() => setHistoryFilter("lost")}
             onKeyDown={(event) => handleStatCardKeyDown(event, "lost")}
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-red-400 to-pink-500 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
-            <Card className="relative bg-gradient-to-br from-red-500 to-pink-600 border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
+            <div className="absolute inset-0 bg-destructive/30 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
+            <Card className="relative bg-destructive text-destructive-foreground border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
               <CardContent className="p-6 text-center">
                 <div className="flex justify-center mb-4">
-                  <TrendingUp className="h-12 w-12 text-white animate-bounce" style={{ animationDelay: '0.2s' }} />
+                  <TrendingUp className="h-12 w-12 text-destructive-foreground animate-bounce" style={{ animationDelay: '0.2s' }} />
                 </div>
-                <div className="text-5xl font-black text-white mb-2">{player.matches_lost}</div>
-                <div className="text-white/90 text-sm font-semibold">Total Sets Lost</div>
+                <div className="text-5xl font-black text-destructive-foreground mb-2">{player.matches_lost}</div>
+                <div className="text-destructive-foreground/80 text-sm font-semibold">Total Sets Lost</div>
               </CardContent>
             </Card>
           </div>
 
           {/* Win Rate Card */}
           <div
-            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             role="button"
             tabIndex={0}
             aria-label="Show performance for each match"
@@ -389,14 +373,14 @@ export default function PlayerProfilePage() {
             onClick={() => setHistoryFilter("performance")}
             onKeyDown={(event) => handleStatCardKeyDown(event, "performance")}
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-400 to-violet-500 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
-            <Card className="relative bg-gradient-to-br from-purple-500 to-violet-600 border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
+            <div className="absolute inset-0 bg-accent/30 rounded-xl blur-lg opacity-60 group-hover:opacity-100 transition-opacity"></div>
+            <Card className="relative bg-accent text-accent-foreground border-0 shadow-xl transform group-hover:scale-105 transition-transform duration-300">
               <CardContent className="p-6 text-center">
                 <div className="flex justify-center mb-4">
-                  <Award className="h-12 w-12 text-white animate-bounce" style={{ animationDelay: '0.3s' }} />
+                  <Award className="h-12 w-12 text-accent-foreground animate-bounce" style={{ animationDelay: '0.3s' }} />
                 </div>
-                <div className="text-5xl font-black text-white mb-2">{winRate}%</div>
-                <div className="text-white/90 text-sm font-semibold">Win Rate</div>
+                <div className="text-5xl font-black text-accent-foreground mb-2">{winRate}%</div>
+                <div className="text-accent-foreground/80 text-sm font-semibold">Win Rate</div>
               </CardContent>
             </Card>
           </div>
@@ -406,18 +390,18 @@ export default function PlayerProfilePage() {
         {/* Match History Card */}
         <div className="relative">
           <div className={`absolute inset-0 bg-gradient-to-r ${historyGlowClass} rounded-2xl blur-lg opacity-30`}></div>
-          <Card className={`relative bg-gradient-to-br ${historyBackgroundClass} backdrop-blur-xl border-white/30 shadow-2xl`}>
+          <Card className={`relative bg-gradient-to-br ${historyBackgroundClass} text-foreground backdrop-blur-xl border-border shadow-2xl`}>
             <CardContent className="p-6">
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-2xl font-bold text-transparent bg-gradient-to-r from-cyan-300 to-purple-300 bg-clip-text flex items-center gap-3">
-                  <Calendar className="h-6 w-6 text-cyan-400" />
+                <h2 className="text-2xl font-bold text-transparent bg-gradient-to-r from-primary to-secondary bg-clip-text flex items-center gap-3">
+                  <Calendar className="h-6 w-6 text-primary" />
                   {historyTitle}
                 </h2>
                 {historyFilter && (
                   <Button
                     variant="outline"
                     onClick={() => setHistoryFilter(null)}
-                    className="border-white/30 text-white hover:bg-white/10 hover:text-white"
+                    className="border-border text-foreground hover:bg-muted hover:text-foreground"
                   >
                     Show all matches
                   </Button>
@@ -428,42 +412,29 @@ export default function PlayerProfilePage() {
                 {visibleMatchHistory.map((match, index) => (
                   <div
                     key={index}
-                    className={`p-4 rounded-lg border backdrop-blur-sm transition-all hover:scale-102 transform ${historyFilter === "points"
-                      ? "bg-gradient-to-r from-orange-500/25 to-red-600/25 border-orange-400/60 hover:border-orange-300"
-                      : historyFilter === "won"
-                        ? "bg-gradient-to-r from-green-500/25 to-emerald-600/25 border-green-400/60 hover:border-green-300"
-                        : historyFilter === "lost"
-                          ? "bg-gradient-to-r from-red-500/25 to-pink-600/25 border-red-400/60 hover:border-red-300"
-                          : historyFilter === "performance"
-                            ? "bg-gradient-to-r from-purple-500/25 to-violet-600/25 border-purple-400/60 hover:border-purple-300"
-                            : match.result === "won"
-                            ? "bg-gradient-to-r from-green-500/20 to-emerald-500/20 border-green-400/50 hover:border-green-400"
-                            : match.result === "lost"
-                              ? "bg-gradient-to-r from-red-500/20 to-pink-500/20 border-red-400/50 hover:border-red-400"
-                              : "bg-gradient-to-r from-white/10 to-white/5 border-white/20 hover:border-white/40"
-                    }`}
+                    className="p-4 rounded-lg border border-border bg-card/70 backdrop-blur-sm transition-all hover:scale-102 hover:border-primary/50 transform"
                   >
                     <div className="flex justify-between items-center">
                       <div className="flex-1">
-                        <div className="text-white font-bold text-lg flex items-center gap-2">
+                        <div className="text-foreground font-bold text-lg flex items-center gap-2">
                           <Zap className="h-5 w-5" />
                           vs {match.opponent_team}
                         </div>
-                        <div className="text-white/60 text-xs mt-1">
+                        <div className="text-muted-foreground text-xs mt-1">
                           📅 {match.date} • ⏰ {match.match_time} • {match.score} points
                         </div>
                       </div>
                       <div className="text-right">
                         {historyFilter === "performance" && (
-                          <div className="text-purple-200 text-sm font-semibold">
+                          <div className="text-secondary text-sm font-semibold">
                             {Math.round((match.score / 16) * 100)}% performance
                           </div>
                         )}
-                        <div className="text-white font-bold text-2xl bg-gradient-to-r from-cyan-300 to-purple-300 bg-clip-text text-transparent">
+                        <div className="text-foreground font-bold text-2xl">
                           {match.score}
                         </div>
                         <div className={`text-xs font-bold mt-1 ${match.result === 'won' ? 'text-green-300' :
-                          match.result === 'lost' ? 'text-red-300' : 'text-white/60'
+                          match.result === 'lost' ? 'text-red-300' : 'text-muted-foreground'
                           }`}>
                           {match.result === 'won' ? '🏆 WON' : match.result === 'lost' ? '❌ LOST' : '⏳ PENDING'}
                         </div>
@@ -473,7 +444,7 @@ export default function PlayerProfilePage() {
                 ))}
 
                 {visibleMatchHistory.length === 0 && (
-                  <div className="text-white/60 text-center py-8 text-lg">
+                  <div className="text-muted-foreground text-center py-8 text-lg">
                     {historyFilter ? "No matching sets found" : "No match history available"}
                   </div>
                 )}

@@ -1,6 +1,6 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { User, Building2, MapPin, ExternalLink } from "lucide-react";
+import { Building2, MapPin, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface PlayerProfileProps {
@@ -27,10 +27,10 @@ export const PlayerProfile = ({ player, open, onClose }: PlayerProfileProps) => 
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md bg-gradient-to-br from-sky-500 to-purple-600 border-white/20">
+      <DialogContent className="max-w-md bg-card text-card-foreground border-border">
         <div className="flex flex-col items-center space-y-6 py-4">
           {/* Player Photo */}
-          <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-2xl">
+          <div className="relative w-32 h-32 rounded-full overflow-hidden border-4 border-primary shadow-2xl">
             {player.photo ? (
               <img
                 src={player.photo}
@@ -38,8 +38,8 @@ export const PlayerProfile = ({ player, open, onClose }: PlayerProfileProps) => 
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full bg-white flex items-center justify-center">
-                <span className="text-4xl font-bold text-sky-600">
+              <div className="w-full h-full bg-primary/10 flex items-center justify-center">
+                <span className="text-4xl font-bold text-primary">
                   {player.name.charAt(0).toUpperCase()}
                 </span>
               </div>
@@ -49,21 +49,21 @@ export const PlayerProfile = ({ player, open, onClose }: PlayerProfileProps) => 
           {/* Player Details */}
           <div className="text-center space-y-4 w-full">
             <div>
-              <h2 className="text-2xl font-bold text-white">{player.name}</h2>
-              <p className="text-white/80 mt-1">Team: {player.team}</p>
+              <h2 className="text-2xl font-bold text-foreground">{player.name}</h2>
+              <p className="text-muted-foreground mt-1">Team: {player.team}</p>
             </div>
 
             {(player.department || player.unit) && (
-              <div className="space-y-2 pt-4 border-t border-white/20">
+              <div className="space-y-2 pt-4 border-t border-border">
                 {player.department && (
-                  <div className="flex items-center justify-center gap-2 text-white/80">
-                    <Building2 className="h-4 w-4" />
+                  <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                    <Building2 className="h-4 w-4 text-primary" />
                     <span className="text-sm">{player.department}</span>
                   </div>
                 )}
                 {player.unit && (
-                  <div className="flex items-center justify-center gap-2 text-white/80">
-                    <MapPin className="h-4 w-4" />
+                  <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                    <MapPin className="h-4 w-4 text-secondary" />
                     <span className="text-sm">{player.unit}</span>
                   </div>
                 )}
@@ -73,7 +73,7 @@ export const PlayerProfile = ({ player, open, onClose }: PlayerProfileProps) => 
             {/* View Full Profile Button */}
             <Button 
               onClick={handleViewFullProfile}
-              className="bg-orange-500 hover:bg-orange-600 text-white mt-4"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground mt-4"
             >
               <ExternalLink className="h-4 w-4 mr-2" />
               View Full Profile

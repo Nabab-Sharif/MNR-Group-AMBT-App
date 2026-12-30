@@ -15,7 +15,7 @@ const queryClient = new QueryClient();
 
 const AppRoutes = () => {
   const { pathname } = useLocation();
-  const pagePadding = pathname === "/admin" ? "" : "px-4 md:px-8 lg:px-8";
+  const pagePadding = pathname === "/" || pathname === "/admin" ? "" : "px-4 md:px-8 lg:px-8";
 
   return (
     <div className={`min-h-screen flex flex-col ${pagePadding}`}>

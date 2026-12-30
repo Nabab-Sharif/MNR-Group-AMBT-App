@@ -240,37 +240,37 @@ const TeamDetail = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-white text-xl">Loading...</div>
+      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
+        <div className="text-foreground text-xl">Loading...</div>
       </div>
     );
   }
 
   if (!teamData) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-white text-xl">Team not found</div>
+      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
+        <div className="text-foreground text-xl">Team not found</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-b from-gray-900 via-blue-900 to-gray-900 animate-fade-in">
+    <div className="min-h-screen flex flex-col bg-background text-foreground animate-fade-in">
       {/* Header with Back Button */}
       <div className="mb-8 animate-slide-down">
         <Button
           variant="ghost"
           onClick={() => navigate(`/group/${encodeURIComponent(decodedGroupName)}`)}
-          className="text-white hover:bg-white/10 mb-4"
+          className="text-foreground hover:bg-muted mb-4"
         >
           <ArrowLeft className="mr-2 h-4 w-4" /> Back to Group
         </Button>
-        <h1 className="text-4xl font-bold text-white">{teamData.teamName}</h1>
+        <h1 className="text-4xl font-bold text-foreground">{teamData.teamName}</h1>
       </div>
 
       {/* Team Players Section - FIRST */}
-      <Card className="bg-gradient-to-br from-blue-600/20 to-purple-600/20 border-blue-500/30 mb-8 p-6 animate-slide-up">
-        <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
+      <Card className="bg-card border-border text-card-foreground mb-8 p-6 animate-slide-up">
+        <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-2">
           <span>👥</span> Team Players ({teamData.players.length})
         </h2>
         {teamData.players.length > 0 ? (
@@ -281,8 +281,8 @@ const TeamDetail = () => {
                 onClick={() => navigate(`/player/${encodeURIComponent(player.name)}`)}
                 className={`group cursor-pointer flex flex-col items-center p-4 rounded-lg hover:scale-110 hover:-translate-y-2 hover:shadow-lg transition-all duration-300 active:scale-95 ${
                   idx === 0
-                    ? 'bg-gradient-to-br from-yellow-600/30 to-amber-600/30 border-2 border-yellow-400/60 hover:bg-gradient-to-br hover:from-yellow-600/50 hover:to-amber-600/50 hover:border-yellow-300 hover:shadow-yellow-500/30'
-                    : 'bg-gradient-to-br from-purple-600/20 to-blue-600/20 border border-purple-500/30 hover:bg-gradient-to-br hover:from-purple-600/40 hover:to-blue-600/40 hover:border-purple-400/80 hover:shadow-purple-500/30'
+                    ? 'bg-primary/15 border-2 border-primary/50 hover:bg-primary/25 hover:border-primary hover:shadow-primary/20'
+                    : 'bg-secondary/10 border border-secondary/30 hover:bg-secondary/20 hover:border-secondary/60 hover:shadow-secondary/20'
                 }`}
                 style={{
                   animation: `fadeInUp 0.5s ease-out ${idx * 0.1}s both`,
@@ -290,52 +290,52 @@ const TeamDetail = () => {
               >
                 <Avatar className={`mb-3 shadow-lg group-hover:ring-4 transition-all ${
                   idx === 0
-                    ? 'w-28 h-28 sm:w-32 sm:h-32 lg:w-44 lg:h-44 xl:w-48 xl:h-48 border-4 border-yellow-400/60 group-hover:ring-yellow-300'
-                    : 'w-28 h-28 sm:w-32 sm:h-32 lg:w-44 lg:h-44 xl:w-48 xl:h-48 border-4 border-purple-400/60 group-hover:ring-yellow-300'
+                    ? 'w-28 h-28 sm:w-32 sm:h-32 lg:w-44 lg:h-44 xl:w-48 xl:h-48 border-4 border-primary/60 group-hover:ring-primary'
+                    : 'w-28 h-28 sm:w-32 sm:h-32 lg:w-44 lg:h-44 xl:w-48 xl:h-48 border-4 border-secondary/60 group-hover:ring-secondary'
                 }`}>
                   <AvatarImage src={player.photo || ""} alt={player.name} />
-                  <AvatarFallback className={`text-white font-bold text-3xl sm:text-4xl lg:text-6xl ${idx === 0 ? 'bg-gradient-to-br from-yellow-600 to-amber-600' : 'bg-gradient-to-br from-purple-600 to-blue-600'}`}>
+                  <AvatarFallback className={`font-bold text-3xl sm:text-4xl lg:text-6xl ${idx === 0 ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'}`}>
                     {player.name.charAt(0)}
                   </AvatarFallback>
                 </Avatar>
-                {idx === 0 && <p className="text-yellow-300 text-xs font-bold mb-1">👑 Leader</p>}
-                <p className={`font-bold text-center line-clamp-2 group-hover:text-yellow-300 transition-colors ${idx === 0 ? 'text-white text-sm' : 'text-white text-sm'}`}>
+                {idx === 0 && <p className="text-primary text-xs font-bold mb-1">👑 Leader</p>}
+                <p className="font-bold text-foreground text-center text-sm line-clamp-2 group-hover:text-primary transition-colors">
                   {player.name}
                 </p>
-                <p className="text-white/50 text-xs mt-1">Click to view</p>
+                <p className="text-muted-foreground text-xs mt-1">Click to view</p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-white/70 text-center py-8">No players found for this team.</p>
+          <p className="text-muted-foreground text-center py-8">No players found for this team.</p>
         )}
       </Card>
 
      
 
       {/* Detailed Stats - All Clickable */}
-      <Card className="bg-gradient-to-br from-blue-600/20 to-purple-600/20 border-blue-500/30 mb-8 p-6 animate-slide-up">
-        <h2 className="text-xl font-bold text-white mb-4">📊 Score Overview</h2>
+      <Card className="bg-card border-border text-card-foreground mb-8 p-6 animate-slide-up">
+        <h2 className="text-xl font-bold text-foreground mb-4">📊 Score Overview</h2>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {/* Total Wins - Clickable */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'totalwins' ? null : 'totalwins')}
-            className="p-4 bg-amber-500/20 rounded-lg border border-amber-500/30 hover:bg-amber-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-amber-500/30">
-            <div className="text-white/70 text-sm font-semibold">🎯 Total Wins Points</div>
-            <div className="text-2xl font-bold text-amber-300">{teamData.winPoints}</div>
+            className="p-4 bg-primary/10 rounded-lg border border-primary/30 hover:bg-primary/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-primary/20">
+            <div className="text-muted-foreground text-sm font-semibold">🎯 Total Wins Points</div>
+            <div className="text-2xl font-bold text-primary">{teamData.winPoints}</div>
             {expandedStats === 'totalwins' && (
-              <div className="mt-3 pt-3 border-t border-amber-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-primary/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Set Wins</span>
+                  <span className="text-muted-foreground">Set Wins</span>
                   <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Set Losses</span>
+                  <span className="text-muted-foreground">Set Losses</span>
                   <span className="text-red-300 font-bold">{teamData.losses}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Sets</span>
-                  <span className="text-blue-300 font-bold">{teamData.wins + teamData.losses}</span>
+                  <span className="text-muted-foreground">Total Sets</span>
+                  <span className="text-secondary font-bold">{teamData.wins + teamData.losses}</span>
                 </div>
               </div>
             )}
@@ -344,13 +344,13 @@ const TeamDetail = () => {
           {/* Current Set */}
           {teamData.wins + teamData.losses > 0 && (
             <div 
-              className="p-4 bg-amber-600/20 rounded-lg border border-amber-600/30 hover:bg-amber-600/30 transition-all">
-              <div className="text-white/70 text-sm font-semibold">📋 Total Matches</div>
-              <div className="text-2xl font-bold text-amber-300">{Math.ceil((teamData.wins + teamData.losses) / 3)}</div>
-              <div className="mt-3 pt-3 border-t border-amber-600/50 space-y-2 text-sm">
+              className="p-4 bg-secondary/10 rounded-lg border border-secondary/30 hover:bg-secondary/20 transition-all">
+              <div className="text-muted-foreground text-sm font-semibold">📋 Total Matches</div>
+              <div className="text-2xl font-bold text-secondary">{Math.ceil((teamData.wins + teamData.losses) / 3)}</div>
+              <div className="mt-3 pt-3 border-t border-secondary/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Sets</span>
-                  <span className="text-blue-300 font-bold">{teamData.wins + teamData.losses}</span>
+                  <span className="text-muted-foreground">Total Sets</span>
+                  <span className="text-primary font-bold">{teamData.wins + teamData.losses}</span>
                 </div>
               </div>
             </div>
@@ -359,22 +359,22 @@ const TeamDetail = () => {
           {/* Avg Win Score - Clickable */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'avgwin' ? null : 'avgwin')}
-            className="p-4 bg-cyan-500/20 rounded-lg border border-cyan-500/30 hover:bg-cyan-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-cyan-500/30">
-            <div className="text-white/70 text-sm font-semibold">📊 Avg Win Score</div>
-            <div className="text-2xl font-bold text-cyan-300">{teamData.averageWinScore}</div>
+            className="p-4 bg-accent/10 rounded-lg border border-accent/30 hover:bg-accent/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-accent/20">
+            <div className="text-muted-foreground text-sm font-semibold">📊 Avg Win Score</div>
+            <div className="text-2xl font-bold text-accent">{teamData.averageWinScore}</div>
             {expandedStats === 'avgwin' && (
-              <div className="mt-3 pt-3 border-t border-cyan-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-accent/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Wins Sets</span>
+                  <span className="text-muted-foreground">Total Wins Sets</span>
                   <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Score</span>
-                  <span className="text-blue-300 font-bold">{teamData.scoreTotal}</span>
+                  <span className="text-muted-foreground">Total Score</span>
+                  <span className="text-primary font-bold">{teamData.scoreTotal}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Win Rate</span>
-                  <span className="text-purple-300 font-bold">{teamData.winRate}</span>
+                  <span className="text-muted-foreground">Win Rate</span>
+                  <span className="text-secondary font-bold">{teamData.winRate}</span>
                 </div>
               </div>
             )}
@@ -383,22 +383,22 @@ const TeamDetail = () => {
           {/* Avg Loss Score - Clickable */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'avgloss' ? null : 'avgloss')}
-            className="p-4 bg-orange-500/20 rounded-lg border border-orange-500/30 hover:bg-orange-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-orange-500/30">
-            <div className="text-white/70 text-sm font-semibold">📉 Avg Loss Score</div>
-            <div className="text-2xl font-bold text-orange-300">{teamData.loseScore}</div>
+            className="p-4 bg-secondary/10 rounded-lg border border-secondary/30 hover:bg-secondary/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-secondary/20">
+            <div className="text-muted-foreground text-sm font-semibold">📉 Avg Loss Score</div>
+            <div className="text-2xl font-bold text-secondary">{teamData.loseScore}</div>
             {expandedStats === 'avgloss' && (
-              <div className="mt-3 pt-3 border-t border-orange-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-secondary/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Losses Sets</span>
+                  <span className="text-muted-foreground">Total Losses Sets</span>
                   <span className="text-red-300 font-bold">{teamData.losses}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Win Rate</span>
-                  <span className="text-purple-300 font-bold">{teamData.winRate}</span>
+                  <span className="text-muted-foreground">Win Rate</span>
+                  <span className="text-accent font-bold">{teamData.winRate}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Sets</span>
-                  <span className="text-blue-300 font-bold">{teamData.wins + teamData.losses}</span>
+                  <span className="text-muted-foreground">Total Sets</span>
+                  <span className="text-primary font-bold">{teamData.wins + teamData.losses}</span>
                 </div>
               </div>
             )}
@@ -407,22 +407,22 @@ const TeamDetail = () => {
           {/* Total Matches - Clickable */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'matches' ? null : 'matches')}
-            className="p-4 bg-indigo-500/20 rounded-lg border border-indigo-500/30 hover:bg-indigo-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-indigo-500/30">
-            <div className="text-white/70 text-sm font-semibold">🎯 Total Sets</div>
-            <div className="text-2xl font-bold text-indigo-300">{teamData.wins + teamData.losses}</div>
+            className="p-4 bg-primary/10 rounded-lg border border-primary/30 hover:bg-primary/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-primary/20">
+            <div className="text-muted-foreground text-sm font-semibold">🎯 Total Sets</div>
+            <div className="text-2xl font-bold text-primary">{teamData.wins + teamData.losses}</div>
             {expandedStats === 'matches' && (
-              <div className="mt-3 pt-3 border-t border-indigo-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-primary/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Wins Sets</span>
+                  <span className="text-muted-foreground">Wins Sets</span>
                   <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Losses Sets</span>
+                  <span className="text-muted-foreground">Losses Sets</span>
                   <span className="text-red-300 font-bold">{teamData.losses}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Win Rate</span>
-                  <span className="text-purple-300 font-bold">{teamData.winRate}</span>
+                  <span className="text-muted-foreground">Win Rate</span>
+                  <span className="text-secondary font-bold">{teamData.winRate}</span>
                 </div>
               </div>
             )}
@@ -431,27 +431,27 @@ const TeamDetail = () => {
       </Card>
 
  {/* Team Overview Stats */}
-      <Card className="bg-gradient-to-br from-blue-600/20 to-purple-600/20 border-blue-500/30 mb-8 p-6 animate-slide-up">
+      <Card className="bg-card border-border mb-8 p-6 animate-slide-up">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {/* Wins - Clickable */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'wins' ? null : 'wins')}
-            className="p-4 bg-green-500/20 rounded-lg border border-green-500/30 hover:bg-green-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-green-500/30">
-            <div className="text-white/70 text-sm font-semibold">🏆Total Wins Sets</div>
-            <div className="text-3xl font-bold text-green-400">{teamData.wins}</div>
+            className="p-4 bg-primary/10 rounded-lg border border-primary/30 hover:bg-primary/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-primary/20">
+            <div className="text-muted-foreground text-sm font-semibold">🏆Total Wins Sets</div>
+            <div className="text-3xl font-bold text-primary">{teamData.wins}</div>
             {expandedStats === 'wins' && (
-              <div className="mt-3 pt-3 border-t border-green-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-primary/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Wins Sets</span>
+                  <span className="text-muted-foreground">Total Wins Sets</span>
                   <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Losses Sets</span>
+                  <span className="text-muted-foreground">Losses Sets</span>
                   <span className="text-red-300 font-bold">{teamData.losses}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Win Rate</span>
-                  <span className="text-purple-300 font-bold">{teamData.winRate}</span>
+                  <span className="text-muted-foreground">Win Rate</span>
+                  <span className="text-accent font-bold">{teamData.winRate}</span>
                 </div>
               </div>
             )}
@@ -460,22 +460,22 @@ const TeamDetail = () => {
           {/* Losses - Clickable */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'losses' ? null : 'losses')}
-            className="p-4 bg-red-500/20 rounded-lg border border-red-500/30 hover:bg-red-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-red-500/30">
-            <div className="text-white/70 text-sm font-semibold">❌ Total Loss Sets</div>
-            <div className="text-3xl font-bold text-red-400">{teamData.losses}</div>
+            className="p-4 bg-destructive/10 rounded-lg border border-destructive/30 hover:bg-destructive/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-destructive/20">
+            <div className="text-muted-foreground text-sm font-semibold">❌ Total Loss Sets</div>
+            <div className="text-3xl font-bold text-destructive">{teamData.losses}</div>
             {expandedStats === 'losses' && (
-              <div className="mt-3 pt-3 border-t border-red-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-destructive/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Losses Sets</span>
+                  <span className="text-muted-foreground">Total Losses Sets</span>
                   <span className="text-red-300 font-bold">{teamData.losses}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Wins</span>
+                  <span className="text-muted-foreground">Wins</span>
                   <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Avg Loss Score</span>
-                  <span className="text-orange-300 font-bold">{teamData.loseScore}</span>
+                  <span className="text-muted-foreground">Avg Loss Score</span>
+                  <span className="text-secondary font-bold">{teamData.loseScore}</span>
                 </div>
               </div>
             )}
@@ -484,22 +484,22 @@ const TeamDetail = () => {
           {/* Win Rate - Clickable */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'winrate' ? null : 'winrate')}
-            className="p-4 bg-purple-500/20 rounded-lg border border-purple-500/30 hover:bg-purple-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-purple-500/30">
-            <div className="text-white/70 text-sm font-semibold">📊 WIN RATE</div>
-            <div className="text-3xl font-bold text-purple-400">{teamData.winRate}</div>
+            className="p-4 bg-secondary/10 rounded-lg border border-secondary/30 hover:bg-secondary/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-secondary/20">
+            <div className="text-muted-foreground text-sm font-semibold">📊 WIN RATE</div>
+            <div className="text-3xl font-bold text-secondary">{teamData.winRate}</div>
             {expandedStats === 'winrate' && (
-              <div className="mt-3 pt-3 border-t border-purple-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-secondary/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Wins Sets</span>
+                  <span className="text-muted-foreground">Total Wins Sets</span>
                   <span className="text-green-300 font-bold">{teamData.wins}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Losses Sets</span>
+                  <span className="text-muted-foreground">Losses Sets</span>
                   <span className="text-red-300 font-bold">{teamData.losses}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Total Sets</span>
-                  <span className="text-blue-300 font-bold">{teamData.wins + teamData.losses}</span>
+                  <span className="text-muted-foreground">Total Sets</span>
+                  <span className="text-primary font-bold">{teamData.wins + teamData.losses}</span>
                 </div>
               </div>
             )}
@@ -508,18 +508,18 @@ const TeamDetail = () => {
           {/* Total Score */}
           <div 
             onClick={() => setExpandedStats(expandedStats === 'score' ? null : 'score')}
-            className="p-4 bg-blue-500/20 rounded-lg border border-blue-500/30 hover:bg-blue-500/40 cursor-pointer transition-all hover:shadow-lg hover:shadow-blue-500/30">
-            <div className="text-white/70 text-sm font-semibold">💰 TOTAL SCORE</div>
-            <div className="text-3xl font-bold text-blue-400">{teamData.scoreTotal}</div>
+            className="p-4 bg-accent/10 rounded-lg border border-accent/30 hover:bg-accent/20 cursor-pointer transition-all hover:shadow-lg hover:shadow-accent/20">
+            <div className="text-muted-foreground text-sm font-semibold">💰 TOTAL SCORE</div>
+            <div className="text-3xl font-bold text-accent">{teamData.scoreTotal}</div>
             {expandedStats === 'score' && (
-              <div className="mt-3 pt-3 border-t border-blue-500/50 space-y-2 text-sm">
+              <div className="mt-3 pt-3 border-t border-accent/40 space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-white/60">Avg Win Score</span>
-                  <span className="text-cyan-300 font-bold">{teamData.averageWinScore}</span>
+                  <span className="text-muted-foreground">Avg Win Score</span>
+                  <span className="text-primary font-bold">{teamData.averageWinScore}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/60">Avg Loss Score</span>
-                  <span className="text-orange-300 font-bold">{teamData.loseScore}</span>
+                  <span className="text-muted-foreground">Avg Loss Score</span>
+                  <span className="text-secondary font-bold">{teamData.loseScore}</span>
                 </div>
               </div>
             )}
@@ -528,19 +528,19 @@ const TeamDetail = () => {
       </Card>
 
       {/* Tabs for Details */}
-      <Card className="bg-card/50 border-primary/30 p-6 animate-slide-up">
+      <Card className="bg-card border-border p-6 animate-slide-up">
         <Tabs defaultValue="overview" className="w-full">
           <TabsList className="grid w-full grid-cols-4 bg-muted/50 mb-6">
-            <TabsTrigger value="overview" className="text-white">
+            <TabsTrigger value="overview" className="text-foreground">
               Overview
             </TabsTrigger>
-            <TabsTrigger value="wins" className="text-white">
+            <TabsTrigger value="wins" className="text-foreground">
               Set Wins ({winMatches.length})
             </TabsTrigger>
-            <TabsTrigger value="losses" className="text-white">
+            <TabsTrigger value="losses" className="text-foreground">
               Set Losses ({lossMatches.length})
             </TabsTrigger>
-            <TabsTrigger value="players" className="text-white">
+            <TabsTrigger value="players" className="text-foreground">
               Players ({teamData.players.length})
             </TabsTrigger>
           </TabsList>
@@ -548,17 +548,17 @@ const TeamDetail = () => {
           {/* Overview Tab */}
           <TabsContent value="overview">
             <div className="space-y-4">
-              <h3 className="text-lg font-bold text-white">Team Summary</h3>
-              <p className="text-white/70">
+              <h3 className="text-lg font-bold text-foreground">Team Summary</h3>
+              <p className="text-muted-foreground">
                 {decodedTeamName} has played {teamData.wins + teamData.losses} sets with a win rate of{" "}
-                <span className="text-amber-300 font-bold">{teamData.winRate}</span>.
+                <span className="text-primary font-bold">{teamData.winRate}</span>.
               </p>
-              <p className="text-white/70">
+              <p className="text-muted-foreground">
                 The team has won <span className="text-green-400 font-bold">{teamData.wins}</span> sets and lost{" "}
                 <span className="text-red-400 font-bold">{teamData.losses}</span> sets.
               </p>
-              <p className="text-white/70">
-                Average winning score: <span className="text-cyan-400 font-bold">{teamData.averageWinScore}</span>
+              <p className="text-muted-foreground">
+                Average winning score: <span className="text-secondary font-bold">{teamData.averageWinScore}</span>
               </p>
             </div>
           </TabsContent>
@@ -566,25 +566,25 @@ const TeamDetail = () => {
           {/* Wins Tab */}
           <TabsContent value="wins">
             <div className="space-y-3">
-              <h3 className="text-lg font-bold text-white mb-4">🏆 Winning Sets ({winMatches.length})</h3>
+              <h3 className="text-lg font-bold text-foreground mb-4">🏆 Winning Sets ({winMatches.length})</h3>
               {winMatches.length > 0 ? (
                 winMatches.map((match) => (
-                  <div key={match.id} className="p-4 bg-green-500/10 border border-green-500/30 rounded-lg">
+                  <div key={match.id} className="p-4 bg-card/70 border border-primary/30 rounded-lg">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-white font-semibold">
+                      <span className="text-foreground font-semibold">
                         {match.team1_name} vs {match.team2_name}
                       </span>
                       <Badge className="bg-green-500/50 text-white">WIN</Badge>
                     </div>
-                    <div className="text-white/70 text-sm">
+                    <div className="text-muted-foreground text-sm">
                       Score: <span className="text-green-300 font-bold">{match.team1_name === decodedTeamName ? match.team1_score : match.team2_score}</span> -{" "}
                       <span className="text-red-300 font-bold">{match.team1_name === decodedTeamName ? match.team2_score : match.team1_score}</span>
                     </div>
-                    <div className="text-white/50 text-xs mt-1">{match.date && new Date(match.date).toLocaleDateString()}</div>
+                    <div className="text-muted-foreground text-xs mt-1">{match.date && new Date(match.date).toLocaleDateString()}</div>
                   </div>
                 ))
               ) : (
-                <p className="text-white/70">No winning matches yet.</p>
+                <p className="text-muted-foreground">No winning matches yet.</p>
               )}
             </div>
           </TabsContent>
@@ -592,25 +592,25 @@ const TeamDetail = () => {
           {/* Losses Tab */}
           <TabsContent value="losses">
             <div className="space-y-3">
-              <h3 className="text-lg font-bold text-white mb-4">❌ Losing Sets ({lossMatches.length})</h3>
+              <h3 className="text-lg font-bold text-foreground mb-4">❌ Losing Sets ({lossMatches.length})</h3>
               {lossMatches.length > 0 ? (
                 lossMatches.map((match) => (
-                  <div key={match.id} className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg">
+                  <div key={match.id} className="p-4 bg-card/70 border border-destructive/30 rounded-lg">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-white font-semibold">
+                      <span className="text-foreground font-semibold">
                         {match.team1_name} vs {match.team2_name}
                       </span>
                       <Badge className="bg-red-500/50 text-white">LOSS</Badge>
                     </div>
-                    <div className="text-white/70 text-sm">
+                    <div className="text-muted-foreground text-sm">
                       Score: <span className="text-red-300 font-bold">{match.team1_name === decodedTeamName ? match.team1_score : match.team2_score}</span> -{" "}
                       <span className="text-green-300 font-bold">{match.team1_name === decodedTeamName ? match.team2_score : match.team1_score}</span>
                     </div>
-                    <div className="text-white/50 text-xs mt-1">{match.date && new Date(match.date).toLocaleDateString()}</div>
+                    <div className="text-muted-foreground text-xs mt-1">{match.date && new Date(match.date).toLocaleDateString()}</div>
                   </div>
                 ))
               ) : (
-                <p className="text-white/70">No losing matches yet.</p>
+                <p className="text-muted-foreground">No losing matches yet.</p>
               )}
             </div>
           </TabsContent>
@@ -618,28 +618,28 @@ const TeamDetail = () => {
           {/* Players Tab */}
           <TabsContent value="players">
             <div className="space-y-3">
-              <h3 className="text-lg font-bold text-white mb-4">👥 Team Players ({teamData.players.length})</h3>
+              <h3 className="text-lg font-bold text-foreground mb-4">👥 Team Players ({teamData.players.length})</h3>
               {teamData.players.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {teamData.players.map((player) => (
                     <div
                       key={player.name}
                       onClick={() => navigate(`/player/${encodeURIComponent(player.name)}`)}
-                      className="p-4 bg-purple-500/10 border border-purple-500/30 rounded-lg hover:bg-purple-500/20 cursor-pointer transition-all"
+                      className="p-4 bg-secondary/10 border border-secondary/30 rounded-lg hover:bg-secondary/20 cursor-pointer transition-all"
                     >
-                      <Avatar className="w-12 h-12 mb-2 border-2 border-purple-400/60">
+                      <Avatar className="w-12 h-12 mb-2 border-2 border-secondary/60">
                         <AvatarImage src={player.photo || ""} alt={player.name} />
-                        <AvatarFallback className="bg-gradient-to-br from-purple-600 to-blue-600 text-white font-bold">
+                        <AvatarFallback className="bg-secondary text-secondary-foreground font-bold">
                           {player.name.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
-                      <p className="text-white font-semibold">{player.name}</p>
-                      <p className="text-white/50 text-xs">Click to view profile</p>
+                      <p className="text-foreground font-semibold">{player.name}</p>
+                      <p className="text-muted-foreground text-xs">Click to view profile</p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-white/70">No players found.</p>
+                <p className="text-muted-foreground">No players found.</p>
               )}
             </div>
           </TabsContent>

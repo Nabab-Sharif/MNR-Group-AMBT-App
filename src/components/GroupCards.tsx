@@ -158,7 +158,7 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                 <h3 className="text-2xl font-bold text-primary">
                   {groupName}
                 </h3>
-                <Badge variant="secondary" className="bg-cyan-600/30 border border-cyan-400/50 text-cyan-300">Total Group Sets: {groupMatches.length} </Badge>
+                <Badge variant="secondary" className="bg-primary/15 border border-primary/40 text-primary">Total Group Sets: {groupMatches.length} </Badge>
               </div>
               <div className="space-y-3">
                 {groupMatches.slice(0, 3).map((match: any) => {
@@ -178,8 +178,8 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                           VS
                         </span>
                         <div className="flex-1 text-center">
-                          <span className="font-semibold text-white/90 block">{match.team2_name}</span>
-                          <span className="text-lg font-bold text-cyan-300">{match.team2_score ?? 0}</span>
+                          <span className="font-semibold text-foreground block">{match.team2_name}</span>
+                          <span className="text-lg font-bold text-secondary">{match.team2_score ?? 0}</span>
                           {match.status === 'completed' && (
                             <span className={`text-xs font-semibold block ${match.team2_score > match.team1_score ? 'text-green-400' : 'text-red-400'}`}>
                               {match.team2_score > match.team1_score ? 'WON' : 'LOST'}
@@ -187,13 +187,13 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                           )}
                         </div>
                       </div>
-                      <div className="flex justify-between items-center text-xs text-white/60 mb-2">
+                      <div className="flex justify-between items-center text-xs text-muted-foreground mb-2">
                         <span>{match.date}</span>
                         <Badge variant={
                           match.status === 'live' ? 'destructive' :
                             match.status === 'completed' ? 'default' :
                               'secondary'
-                        } className="text-xs bg-white/10 border border-white/20 text-white/80">
+                        } className="text-xs bg-background/40 border border-border text-foreground">
                           {getDisplayStatus(match)}
                         </Badge>
                       </div>
@@ -212,12 +212,12 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                               matchId: match.id
                             });
                           }}
-                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer shadow-cyan-500/20"
+                          className="w-8 h-8 rounded-full overflow-hidden bg-primary/10 cursor-pointer shadow-primary/20"
                         >
                           {match.team1_player1_photo ? (
                             <img src={match.team1_player1_photo} alt={match.team1_player1_name} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-white/50" /></div>
+                            <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-primary/70" /></div>
                           )}
                         </div>
                         <div
@@ -231,12 +231,12 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                               matchId: match.id
                             });
                           }}
-                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer shadow-cyan-500/20"
+                          className="w-8 h-8 rounded-full overflow-hidden bg-primary/10 cursor-pointer shadow-primary/20"
                         >
                           {match.team1_player2_photo ? (
                             <img src={match.team1_player2_photo} alt={match.team1_player2_name} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-white/50" /></div>
+                            <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-primary/70" /></div>
                           )}
                         </div>
                       </div>
@@ -252,12 +252,12 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                               matchId: match.id
                             });
                           }}
-                          className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer"
+                          className="w-8 h-8 rounded-full overflow-hidden bg-secondary/10 cursor-pointer"
                         >
                           {match.team2_player1_photo ? (
                             <img src={match.team2_player1_photo} alt={match.team2_player1_name} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-white/50" /></div>
+                            <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-secondary/70" /></div>
                           )}
                         </div>
                       <div
@@ -271,12 +271,12 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                             matchId: match.id
                           });
                         }}
-                        className="w-8 h-8 rounded-full overflow-hidden bg-white/10 cursor-pointer shadow-cyan-500/20"
+                        className="w-8 h-8 rounded-full overflow-hidden bg-secondary/10 cursor-pointer shadow-secondary/20"
                       >
                         {match.team2_player2_photo ? (
                           <img src={match.team2_player2_photo} alt={match.team2_player2_name} className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-white/50" /></div>
+                          <div className="w-full h-full flex items-center justify-center"><User className="h-4 w-4 text-secondary/70" /></div>
                         )}
                       </div>
                     </div>
@@ -285,7 +285,7 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                   );
                 })}
               {groupMatches.length > 6 && (
-                <p className="text-xs text-center text-white/60 mt-3">
+                <p className="text-xs text-center text-muted-foreground mt-3">
                   +{groupMatches.length - 6} more matches
                 </p>
               )}

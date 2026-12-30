@@ -1,16 +1,16 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { User, Trophy, ChevronLeft, ChevronRight } from "lucide-react";
-import { formatTimeToTwelveHour, getLocalDateKey } from "@/lib/utils";
+import { User, Trophy, ChevronLeft, ChevronRight, CalendarDays, Clock3, MapPin, UsersRound } from "lucide-react";
+import { formatTimeToTwelveHour, getLocalDateKey, getMatchSetLabel } from "@/lib/utils";
 import { readOfflineCache, writeOfflineCache } from "@/lib/offlineCache";
 import { LiveScoreboard } from "./LiveScoreboard";
 import logo from "@/assets/logo.jpg";
-import { useTheme } from "@/contexts/ThemeContext";
 
 interface Match {
   id: string;
   match_number: number;
+  setLabel?: string;
   team1_name: string;
   team2_name: string;
   team1_leader: string;
@@ -40,9 +40,6 @@ interface Match {
 }
 
 export const EnhancedMatchSlideshow = () => {
-  const { currentTheme } = useTheme();
-  const isWhiteTheme = currentTheme === 'white';
-  
   const [slides, setSlides] = useState<Match[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [slideFilter, setSlideFilter] = useState<string>('winners-all');
@@ -72,6 +69,21 @@ export const EnhancedMatchSlideshow = () => {
   // Use ref to track slideFilter in subscription callback without re-creating subscription
   const slideFilterRef = useRef<string>('winners-all');
   const cachedSlideKeysRef = useRef(new Set<string>());
+  const hasAnyCompletedWinner = async (): Promise<boolean | null> => {
+    const { data, error } = await supabase
+      .from('matches')
+      .select('id')
+      .eq('status', 'completed')
+      .not('winner', 'is', null)
+      .limit(1);
+
+    if (error) {
+      console.error('Could not check for completed winner matches.', error);
+      return null;
+    }
+
+    return Boolean(data?.length);
+  };
   
   useEffect(() => {
     slideFilterRef.current = slideFilter;
@@ -195,9 +207,10 @@ export const EnhancedMatchSlideshow = () => {
       yesterdayDate.setDate(yesterdayDate.getDate() - 1);
       const yesterday = getLocalDateKey(yesterdayDate);
       const cacheKey = `today-summary:${today}`;
-      const applyTodayData = (upcoming: Match[], completed: Match[]) => {
+      const applyTodayData = async (upcoming: Match[], completed: Match[]) => {
         const hasUpcoming = upcoming.length > 0;
         const hasCompleted = completed.length > 0;
+        const hasCompletedWinner = completed.some((match) => Boolean(match.winner));
         const hasAnyToday = hasUpcoming || hasCompleted;
 
         setTodayDataExists(hasAnyToday);
@@ -208,6 +221,11 @@ export const EnhancedMatchSlideshow = () => {
         if (isCustomGroupFilter) return;
 
         if (hasUpcoming) {
+          const isWinnerFilter = activeFilter === 'winners' || activeFilter.startsWith('winners-') || activeFilter.startsWith('today-winners');
+          if (isWinnerFilter) {
+            const hasWinner = hasCompletedWinner || await hasAnyCompletedWinner();
+            if (hasWinner !== false) return;
+          }
           if (activeFilter !== 'today' && !activeFilter.startsWith('today-')) {
             setSlideFilter('today');
             setWinnerDate(null);
@@ -226,7 +244,7 @@ export const EnhancedMatchSlideshow = () => {
 
       const cachedSummary = await readOfflineCache<{ upcoming: Match[]; completed: Match[] }>(cacheKey);
       if (cachedSummary) {
-        applyTodayData(cachedSummary.upcoming, cachedSummary.completed);
+        await applyTodayData(cachedSummary.upcoming, cachedSummary.completed);
       }
 
       const [upcomingResult, completedResult] = await Promise.all([
@@ -252,7 +270,7 @@ export const EnhancedMatchSlideshow = () => {
 
       const upcoming = (upcomingResult.data || []) as Match[];
       const completed = (completedResult.data || []) as Match[];
-      applyTodayData(upcoming, completed);
+      await applyTodayData(upcoming, completed);
       void writeOfflineCache(cacheKey, { upcoming, completed });
     };
     
@@ -293,7 +311,7 @@ export const EnhancedMatchSlideshow = () => {
       // Fetch all available groups from all matches
       const { data: allMatches, error: groupsError } = await supabase
         .from("matches")
-        .select("group_name");
+        .select("id,date,group_name,team1_name,team2_name,match_number");
 
       if (groupsError) {
         console.error("Could not refresh slideshow groups.", groupsError);
@@ -323,10 +341,9 @@ export const EnhancedMatchSlideshow = () => {
         const groupName = slideFilter.replace('today-', '');
         query = query.in("status", ["upcoming", "live", "completed"]).eq("date", today).eq("group_name", groupName);
       } else if (slideFilter === 'winners-all') {
-        // Show today's winners only
+        // Show completed winning matches across all dates.
         query = query
           .eq('status', 'completed')
-          .eq('date', today)
           .not('winner', 'is', null)
           .order('updated_at', { ascending: false })
           .limit(200);
@@ -394,7 +411,10 @@ export const EnhancedMatchSlideshow = () => {
       }
       
       if (data) {
-        let slidesData = data as Match[];
+        let slidesData = (data as Match[]).map((match) => ({
+          ...match,
+          setLabel: getMatchSetLabel(match, allMatches || []),
+        }));
 
         // If we're showing winners, ensure slides are ordered by updated_at (most recently updated first)
         if (slideFilter === 'winners-all') {
@@ -531,15 +551,6 @@ export const EnhancedMatchSlideshow = () => {
             const newRec = payload?.new || payload?.record || payload?.payload?.new || payload?.payload || payload;
                 if ((evt === 'INSERT' || evt === 'UPDATE' || payload?.action === 'INSERT' || payload?.action === 'UPDATE')
                     && newRec) {
-                  // If a new upcoming/live match for today is added, switch to "All Today"
-                  if ((newRec.status === 'upcoming' || newRec.status === 'live') && newRec.date === today) {
-                    if (!slideFilterRef.current.startsWith('today')) {
-                      setSlideFilter('today');
-                      setWinnerDate(null);
-                      setCurrentIndex(0);
-                    }
-                  }
-
                   // If a completed match for today is inserted/updated, switch to "All Winners" if not already
                   if (newRec.status === 'completed' && newRec.date === today) {
                     if (slideFilterRef.current !== 'winners-all') {
@@ -557,19 +568,27 @@ export const EnhancedMatchSlideshow = () => {
             // Re-evaluate today's matches to decide which filter to show
             const { data: todayMatches } = await supabase
               .from('matches')
-              .select('id,status')
+              .select('id,status,winner')
               .eq('date', today);
 
             if (todayMatches && todayMatches.length > 0) {
               const hasNonCompleted = todayMatches.some((m: any) => m.status !== 'completed');
               const hasCompleted = todayMatches.some((m: any) => m.status === 'completed');
+              const hasCompletedWinner = todayMatches.some((m: any) => m.status === 'completed' && Boolean(m.winner));
 
               if (hasNonCompleted) {
-                // If any match today is still upcoming/live, show today's upcoming slides
-                if (slideFilterRef.current !== 'today' && !slideFilterRef.current.startsWith('today-')) {
-                  setSlideFilter('today');
-                  setWinnerDate(null);
-                  setCurrentIndex(0);
+                const activeFilter = slideFilterRef.current;
+                const isWinnerFilter = activeFilter === 'winners' || activeFilter.startsWith('winners-') || activeFilter.startsWith('today-winners');
+                let keepWinnerFilter = isWinnerFilter && hasCompletedWinner;
+                if (isWinnerFilter && !keepWinnerFilter) {
+                  keepWinnerFilter = (await hasAnyCompletedWinner()) !== false;
+                }
+                if (!keepWinnerFilter) {
+                  if (activeFilter !== 'today' && !activeFilter.startsWith('today-')) {
+                    setSlideFilter('today');
+                    setWinnerDate(null);
+                    setCurrentIndex(0);
+                  }
                 }
               } else if (hasCompleted && !hasNonCompleted) {
                 // All today's matches are completed -> switch to all winners
@@ -640,7 +659,7 @@ export const EnhancedMatchSlideshow = () => {
               : ""
           }
           onChange={(event) => setSlideFilter(event.target.value)}
-          className="md:hidden h-9 w-[150px] rounded-md border border-green-600/50 bg-background px-2 text-xs text-foreground"
+          className="md:hidden h-9 w-[150px] rounded-md border border-primary/50 bg-background px-2 text-xs text-foreground"
         >
           <option value="" disabled>Select group</option>
           {todayDataExists && <option value="today">All Today</option>}
@@ -656,7 +675,7 @@ export const EnhancedMatchSlideshow = () => {
               variant={slideFilter === 'today' ? 'default' : 'outline'}
               onClick={() => setSlideFilter('today')}
               size="sm"
-              className={slideFilter === 'today' ? 'bg-green-600 hover:bg-green-700' : ''}
+              className={slideFilter === 'today' ? 'bg-primary text-primary-foreground hover:bg-primary/90' : ''}
             >
               All Today
             </Button>
@@ -667,7 +686,7 @@ export const EnhancedMatchSlideshow = () => {
               variant={slideFilter === `today-${groupName}` ? 'default' : 'outline'}
               onClick={() => setSlideFilter(`today-${groupName}`)}
               size="sm"
-              className={slideFilter === `today-${groupName}` ? 'bg-green-600 hover:bg-green-700' : ''}
+              className={slideFilter === `today-${groupName}` ? 'bg-primary text-primary-foreground hover:bg-primary/90' : ''}
             >
               {groupName}
             </Button>
@@ -682,7 +701,7 @@ export const EnhancedMatchSlideshow = () => {
           aria-label="Select winners slideshow group"
           value={slideFilter.startsWith("winners-") ? slideFilter : ""}
           onChange={(event) => setSlideFilter(event.target.value)}
-          className="md:hidden h-9 w-[150px] rounded-md border border-yellow-600/50 bg-background px-2 text-xs text-foreground"
+          className="md:hidden h-9 w-[150px] rounded-md border border-secondary/50 bg-background px-2 text-xs text-foreground"
         >
           <option value="" disabled>Select group</option>
           <option value="winners-all">🏆 All Winners</option>
@@ -698,7 +717,7 @@ export const EnhancedMatchSlideshow = () => {
             variant={slideFilter === 'winners-all' ? 'default' : 'outline'}
             onClick={() => setSlideFilter('winners-all')}
             size="sm"
-            className={slideFilter === 'winners-all' ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
+            className={slideFilter === 'winners-all' ? 'bg-secondary text-secondary-foreground hover:bg-secondary/90' : ''}
           >
             🏆 All Winners
           </Button>
@@ -708,7 +727,7 @@ export const EnhancedMatchSlideshow = () => {
               variant={slideFilter === `winners-${groupName}` ? 'default' : 'outline'}
               onClick={() => setSlideFilter(`winners-${groupName}`)}
               size="sm"
-              className={slideFilter === `winners-${groupName}` ? 'bg-yellow-600 hover:bg-yellow-700' : ''}
+              className={slideFilter === `winners-${groupName}` ? 'bg-secondary text-secondary-foreground hover:bg-secondary/90' : ''}
             >
               🏆 {groupName}
             </Button>
@@ -772,9 +791,11 @@ export const EnhancedMatchSlideshow = () => {
 
   const currentSlide = slides[currentIndex];
   const currentWinCount = currentSlide?.winner ? slides.filter(s => s.winner === currentSlide.winner).length : 0;
+  const isTodaySlide = slideFilter === 'today' || (slideFilter.startsWith('today-') && !slideFilter.includes('winners'));
+  const isWinnerSlide = slideFilter === 'winners' || slideFilter.startsWith('winners-') || slideFilter.startsWith('today-winners');
 
-  const PlayerCard = ({ photo, name, gradient }: { photo: string | null; name: string; gradient: string }) => (
-    <div className="rounded-2xl aspect-square flex flex-col items-center justify-center shadow-xl overflow-hidden relative player-card-3d">
+  const PlayerCard = ({ photo, name }: { photo: string | null; name: string }) => (
+    <div className="rounded-2xl aspect-square flex flex-col items-center justify-center shadow-xl overflow-hidden relative border border-border bg-card/60 player-card-3d">
       {/* Circular photo fills entire card */}
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="w-3/4 h-3/4 rounded-full overflow-hidden flex items-center justify-center">
@@ -788,8 +809,8 @@ export const EnhancedMatchSlideshow = () => {
         </div>
       </div>
       {/* Name label at bottom with gradient overlay */}
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 sm:p-3">
-        <div className="text-white text-xs sm:text-sm font-bold text-center truncate">
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/95 to-transparent p-2 sm:p-3">
+        <div className="text-foreground text-xs sm:text-sm font-bold text-center truncate">
           {name}
         </div>
       </div>
@@ -801,16 +822,16 @@ export const EnhancedMatchSlideshow = () => {
       return (
         <div className="text-center space-y-2">
           <div className="flex justify-center">
-            <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 flex items-center justify-center ${isWhiteTheme ? 'border-blue-400/50 bg-blue-50' : 'border-primary/50 bg-muted'}`}>
+            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-primary/50 bg-primary/10 flex items-center justify-center">
               {playerPhoto ? (
                 <img src={playerPhoto} alt={playerName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               ) : (
-                <User className={`h-6 w-6 sm:h-8 sm:w-8 ${isWhiteTheme ? 'text-blue-400/70' : 'text-muted-foreground/70'}`} />
+                <User className="h-6 w-6 sm:h-8 sm:w-8 text-primary/70" />
               )}
             </div>
           </div>
-          <div className={`text-xs sm:text-sm font-bold ${isWhiteTheme ? 'text-foreground' : 'text-white'}`}>{playerName}</div>
-          <div className={`text-2xl sm:text-3xl font-bold ${isWhiteTheme ? 'text-orange-600' : 'text-yellow-400'}`}>{total}</div>
+          <div className="text-xs sm:text-sm font-bold text-foreground">{playerName}</div>
+          <div className="text-2xl sm:text-3xl font-bold text-primary">{total}</div>
         </div>
       );
     }
@@ -821,23 +842,23 @@ export const EnhancedMatchSlideshow = () => {
     return (
       <div className="text-center space-y-2">
         <div className="flex justify-center">
-          <div className={`w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 flex items-center justify-center shadow-lg ${isWhiteTheme ? 'border-orange-400/50 bg-orange-50 shadow-orange-400/30' : 'border-accent/50 bg-muted shadow-accent/30'}`}>
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full overflow-hidden border-2 border-secondary/50 bg-secondary/10 flex items-center justify-center shadow-lg shadow-secondary/20">
             {playerPhoto ? (
               <img src={playerPhoto} alt={playerName} loading="lazy" decoding="async" className="w-full h-full object-cover" />
             ) : (
-              <User className={`h-6 w-6 sm:h-8 sm:w-8 ${isWhiteTheme ? 'text-orange-400/70' : 'text-muted-foreground/70'}`} />
+              <User className="h-6 w-6 sm:h-8 sm:w-8 text-secondary/70" />
             )}
           </div>
         </div>
-        <div className={`text-xs sm:text-sm font-bold ${isWhiteTheme ? 'text-foreground' : 'text-white'}`}>{playerName}</div>
+        <div className="text-xs sm:text-sm font-bold text-foreground">{playerName}</div>
         <div className="flex gap-0.5 justify-center flex-wrap">
           {row1.map((score, index) => (
             <div
               key={index}
               className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[8px] sm:text-xs font-bold flex items-center justify-center border ${
                 score === 1
-                  ? isWhiteTheme ? 'bg-gradient-to-br from-green-400 to-teal-400 border-green-500 text-green-900' : 'bg-gradient-to-br from-emerald-400 to-teal-500 border-emerald-500 text-white'
-                  : isWhiteTheme ? 'bg-gray-200 border-gray-300 text-gray-400' : 'bg-white/20 border-white/30 text-white/50'
+                  ? 'bg-primary border-primary text-primary-foreground'
+                  : 'bg-background/70 border-border text-muted-foreground'
               }`}
             >
               {score}
@@ -850,67 +871,407 @@ export const EnhancedMatchSlideshow = () => {
               key={index + 8}
               className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full text-[8px] sm:text-xs font-bold flex items-center justify-center border ${
                 score === 1
-                  ? isWhiteTheme ? 'bg-gradient-to-br from-green-400 to-teal-400 border-green-500 text-green-900' : 'bg-gradient-to-br from-emerald-400 to-teal-500 border-emerald-500 text-white'
-                  : isWhiteTheme ? 'bg-gray-200 border-gray-300 text-gray-400' : 'bg-white/20 border-white/30 text-white/50'
+                  ? 'bg-primary border-primary text-primary-foreground'
+                  : 'bg-background/70 border-border text-muted-foreground'
               }`}
             >
               {score}
             </div>
           ))}
         </div>
-        <div className={`text-lg sm:text-2xl font-bold mt-1 ${isWhiteTheme ? 'text-orange-600' : 'text-yellow-400'}`}>{total}</div>
+        <div className="text-lg sm:text-2xl font-bold mt-1 text-primary">{total}</div>
       </div>
     );
   };
+
+  if (isTodaySlide) {
+    const renderPosterPortrait = (name: string, photo: string | null, playerIndex: number, tone: 'cyan' | 'pink') => (
+      <div
+        key={`${name}-${playerIndex}`}
+        className={`min-w-0 lg:absolute lg:left-0 lg:top-1/2 lg:w-[72%] lg:max-w-[320px] lg:-translate-y-1/2 ${
+          playerIndex === 1
+            ? `lg:left-auto lg:right-0 lg:z-20 ${tone === 'pink' ? 'lg:-translate-x-[18%]' : ''}`
+            : `lg:z-10 ${tone === 'cyan' ? 'lg:translate-x-[18%]' : ''}`
+        }`}
+      >
+        <div className={`relative mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-full border-[3px] bg-background/70 shadow-xl ${
+          tone === 'cyan'
+            ? 'border-primary/80 shadow-primary/30'
+            : 'border-secondary/80 shadow-secondary/30'
+        }`}>
+          {photo ? (
+            <img src={photo} alt={name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <User className="h-10 w-10 text-muted-foreground sm:h-14 sm:w-14" />
+            </div>
+          )}
+          <div className="absolute inset-x-2 bottom-2 rounded-full bg-background/85 px-1 py-1 text-center text-[10px] font-bold text-foreground backdrop-blur-sm sm:text-xs">
+            <span className="block truncate">{name}</span>
+          </div>
+        </div>
+      </div>
+    );
+
+    const posterTeams = [
+      {
+        name: currentSlide.team1_name,
+        tone: 'cyan' as const,
+        players: [
+          { name: currentSlide.team1_player1_name, photo: currentSlide.team1_player1_photo },
+          { name: currentSlide.team1_player2_name, photo: currentSlide.team1_player2_photo },
+        ],
+      },
+      {
+        name: currentSlide.team2_name,
+        tone: 'pink' as const,
+        players: [
+          { name: currentSlide.team2_player1_name, photo: currentSlide.team2_player1_photo },
+          { name: currentSlide.team2_player2_name, photo: currentSlide.team2_player2_photo },
+        ],
+      },
+    ];
+
+    const renderPosterTeamScore = (team: typeof posterTeams[number], teamNumber: number) => (
+      <div className="min-w-0 text-center">
+        <div className={`truncate text-base font-black sm:text-xl lg:text-2xl ${
+          team.tone === 'cyan' ? 'text-primary' : 'text-secondary'
+        }`}>{team.name}</div>
+        <div className="mb-3 text-[10px] text-muted-foreground sm:text-xs">Team {teamNumber}</div>
+      </div>
+    );
+
+    return (
+      <div id="enhanced-slideshow" className="w-full">
+        {filterButtons}
+        <div
+          key={currentSlide.id}
+          className="relative isolate overflow-hidden rounded-2xl border border-border bg-card text-foreground shadow-2xl"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          onMouseEnter={() => setIsHovering(true)}
+          onMouseLeave={() => setIsHovering(false)}
+        >
+          <div className="pointer-events-none absolute inset-0 z-0" style={{ background: 'radial-gradient(ellipse at 8% 50%, hsl(var(--primary) / 0.28), transparent 38%), radial-gradient(ellipse at 92% 50%, hsl(var(--secondary) / 0.24), transparent 40%), linear-gradient(110deg, hsl(var(--background)), hsl(var(--card)), hsl(var(--background)))' }} />
+          <div
+            className="pointer-events-none absolute inset-0 z-0 opacity-10"
+            style={{
+              backgroundImage:
+                'linear-gradient(120deg, transparent 45%, hsl(var(--foreground) / 0.4) 46%, transparent 47%), linear-gradient(60deg, transparent 65%, hsl(var(--foreground) / 0.25) 66%, transparent 67%)',
+            }}
+          />
+
+          <div className="relative z-10 px-3 pb-4 pt-5 sm:px-6 sm:pb-6 sm:pt-7 lg:px-8">
+            <header className="mb-5 text-center sm:mb-7">
+              <div className="text-2xl font-black italic leading-none tracking-tight text-foreground drop-shadow-[0_3px_8px_hsl(var(--primary)/0.6)] sm:text-4xl md:text-5xl">
+                BADMINTON
+              </div>
+              <div className="mt-1 text-xl font-black italic leading-none text-primary drop-shadow-[0_3px_8px_hsl(var(--primary)/0.6)] sm:text-3xl md:text-4xl">
+                MATCH <span className="text-secondary">TODAY</span>
+              </div>
+              <div className="mx-auto mt-3 flex max-w-xs items-center gap-3 text-[10px] font-bold tracking-[0.35em] text-foreground/80 sm:text-xs">
+                <span className="h-px flex-1 bg-border" />
+                GROUP STAGE
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </header>
+
+            <div className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] sm:gap-1 md:gap-2 lg:grid-cols-[minmax(0,2fr)_minmax(320px,0.9fr)_minmax(0,2fr)] lg:gap-1">
+              <div className="order-2 grid grid-cols-2 items-center gap-1 sm:order-1 sm:gap-2 lg:relative lg:block lg:h-[340px]">
+                {posterTeams[0].players.map((player, index) => renderPosterPortrait(player.name, player.photo, index, 'cyan'))}
+              </div>
+
+              <div className="order-1 col-span-2 rounded-xl border border-border bg-background/85 p-3 shadow-xl backdrop-blur-md sm:order-2 sm:col-span-1 sm:p-3 lg:p-5">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
+                  {renderPosterTeamScore(posterTeams[0], 1)}
+                  <div className="text-xl font-black italic text-accent drop-shadow-[0_0_8px_hsl(var(--accent)/0.8)] sm:text-3xl">
+                    VS
+                  </div>
+                  {renderPosterTeamScore(posterTeams[1], 2)}
+                </div>
+              </div>
+
+              <div className="order-3 grid grid-cols-2 items-center gap-1 sm:gap-2 lg:relative lg:block lg:h-[340px]">
+                {posterTeams[1].players.map((player, index) => renderPosterPortrait(player.name, player.photo, index, 'pink'))}
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl border border-border bg-background/70 p-3 sm:mt-5 sm:grid-cols-4 sm:gap-0 sm:p-4">
+              {[
+                { label: 'DATE', value: currentSlide.date, Icon: CalendarDays },
+                { label: 'TIME', value: formatTimeToTwelveHour(currentSlide.match_time), Icon: Clock3 },
+                { label: 'VENUE', value: currentSlide.venue || 'TBA', Icon: MapPin },
+                { label: 'GROUP', value: currentSlide.group_name || '—', Icon: UsersRound },
+              ].map(({ label, value, Icon }, index) => (
+                <div key={label} className={`flex min-w-0 items-center gap-2 px-1 sm:px-3 ${
+                  index > 0 ? 'sm:border-l sm:border-border' : ''
+                }`}>
+                  <Icon className="h-5 w-5 shrink-0 text-primary sm:h-7 sm:w-7" />
+                  <div className="min-w-0">
+                    <div className="text-[9px] font-bold tracking-wide text-secondary sm:text-[10px]">{label}</div>
+                    <div className="truncate text-[10px] font-bold text-foreground sm:text-xs">{value}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center gap-3 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Previous slide"
+            onClick={() => setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <div className="flex items-center gap-1.5">
+            {slides.map((slide, index) => (
+              <button
+                key={slide.id}
+                aria-label={`Go to match ${index + 1}`}
+                onClick={() => setCurrentIndex(index)}
+                className={`h-2 rounded-full transition-all ${
+                  index === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-muted-foreground/40 hover:bg-muted-foreground/70'
+                }`}
+              />
+            ))}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Next slide"
+            onClick={() => setCurrentIndex((prev) => (prev + 1) % slides.length)}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isWinnerSlide) {
+    const winnerTeams = [
+      {
+        name: currentSlide.team1_name,
+        leader: currentSlide.team1_leader,
+        score: currentSlide.team1_score || 0,
+        winner: currentSlide.winner === currentSlide.team1_name,
+        players: [
+          { name: currentSlide.team1_player1_name, photo: currentSlide.team1_player1_photo, scores: currentSlide.team1_player1_scores },
+          { name: currentSlide.team1_player2_name, photo: currentSlide.team1_player2_photo, scores: currentSlide.team1_player2_scores },
+        ],
+      },
+      {
+        name: currentSlide.team2_name,
+        leader: currentSlide.team2_leader,
+        score: currentSlide.team2_score || 0,
+        winner: currentSlide.winner === currentSlide.team2_name,
+        players: [
+          { name: currentSlide.team2_player1_name, photo: currentSlide.team2_player1_photo, scores: currentSlide.team2_player1_scores },
+          { name: currentSlide.team2_player2_name, photo: currentSlide.team2_player2_photo, scores: currentSlide.team2_player2_scores },
+        ],
+      },
+    ];
+
+    const renderWinnerTeam = (team: typeof winnerTeams[number], teamNumber: number) => {
+      const isPrimaryTeam = teamNumber === 1;
+      const playerCircleClass = isPrimaryTeam
+        ? 'border-primary/60 bg-primary/15 text-primary'
+        : 'border-secondary/60 bg-secondary/15 text-secondary';
+      const playerCardClass = isPrimaryTeam
+        ? 'border-primary/40 bg-primary/10'
+        : 'border-secondary/40 bg-secondary/10';
+      const scoreCircleClass = isPrimaryTeam
+        ? 'border-primary/50 bg-primary/20 text-foreground'
+        : 'border-secondary/50 bg-secondary/20 text-foreground';
+      const teamSurfaceStyle = {
+        background: isPrimaryTeam
+          ? 'linear-gradient(135deg, hsl(var(--primary) / 0.36), hsl(var(--card)) 58%, hsl(var(--primary) / 0.2))'
+          : 'linear-gradient(135deg, hsl(var(--secondary) / 0.36), hsl(var(--card)) 58%, hsl(var(--secondary) / 0.2))',
+      };
+
+      return (
+        <section style={teamSurfaceStyle} className="min-w-0 rounded-xl p-2.5 text-foreground shadow-xl sm:p-3">
+          <header className="rounded-lg border border-border/60 bg-background/25 px-2 py-2 text-center">
+            <h2 className="truncate text-base font-black text-foreground sm:text-lg">{team.name}</h2>
+            <p className="truncate text-xs text-foreground/80">{team.leader || team.name} (Leader)</p>
+          </header>
+
+          <div className="mt-2 flex min-h-8 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg border border-border/40 bg-background/20 px-2 py-1.5 text-[10px] text-foreground sm:text-xs">
+            {teamNumber === 1 ? (
+              <>
+                <span>📅 {currentSlide.date}</span>
+                <span>│</span>
+                <span>⏰ {formatTimeToTwelveHour(currentSlide.match_time)}</span>
+                <span>│</span>
+                <span>♥ {currentSlide.day}</span>
+              </>
+            ) : (
+              <>
+                <span>📍 Venue: {currentSlide.venue || 'TBA'}</span>
+                {currentSlide.group_name && <span>│ Group {currentSlide.group_name}</span>}
+              </>
+            )}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-1.5 sm:gap-2">
+            {team.players.map((player, index) => {
+              const scores = Array.from({ length: 16 }, (_, scoreIndex) => player.scores?.[scoreIndex] ?? 0);
+              const playerTotal = player.scores?.reduce((total, score) => total + score, 0) || 0;
+              const performance = Math.min(Math.round((playerTotal / 30) * 100), 100);
+
+              return (
+                <article key={`${player.name}-${index}`} className={`min-w-0 rounded-xl border p-2 text-center shadow-sm sm:p-2.5 ${playerCardClass}`}>
+                  <div className={`mx-auto flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] shadow-md sm:h-16 sm:w-16 xl:h-[88px] xl:w-[88px] ${playerCircleClass}`}>
+                    {player.photo ? (
+                      <img src={player.photo} alt={player.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    ) : (
+                      <User className="h-6 w-6 sm:h-8 sm:w-8" />
+                    )}
+                  </div>
+                  <h3 className="mt-1 truncate text-xs font-black text-foreground sm:text-sm">{player.name}</h3>
+                  <p className="truncate text-[9px] text-foreground/80 sm:text-[10px]">
+                    {index === 0 ? '1st' : '2nd'} Men Perf: {performance}%
+                  </p>
+                  <div className="mt-2 grid grid-cols-8 justify-items-center gap-0.5 xl:gap-1">
+                    {scores.map((score, scoreIndex) => (
+                      <span key={scoreIndex} className={`flex h-4 w-4 items-center justify-center rounded-full border text-[8px] font-bold sm:h-5 sm:w-5 sm:text-[9px] xl:h-6 xl:w-6 xl:text-[10px] ${scoreCircleClass}`}>
+                        {score}
+                      </span>
+                    ))}
+                  </div>
+                  <div className={`mx-auto mt-2 w-fit rounded-full px-2.5 py-1 text-[10px] font-black shadow sm:text-xs ${
+                    isPrimaryTeam ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
+                  }`}>
+                    Score: {playerTotal}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className={`mt-3 rounded-lg px-3 py-1.5 text-center ${
+            isPrimaryTeam ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
+          }`}>
+            <span className="block text-[9px] font-bold">Total</span>
+            <span className="text-base font-black">{team.score}</span>
+          </div>
+          <div className="mt-1.5 rounded-lg border border-border/40 bg-background/25 px-3 py-1 text-center text-[10px] font-semibold text-foreground">
+            Result: {team.winner ? 'Winner' : currentSlide.winner ? 'Lost' : 'Completed'}
+          </div>
+        </section>
+      );
+    };
+
+    return (
+      <div id="enhanced-slideshow" className="w-full">
+        {filterButtons}
+        <div
+          key={currentSlide.id}
+          className="relative overflow-hidden rounded-2xl border border-border bg-background p-2 shadow-2xl sm:p-3 lg:p-2"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          onMouseEnter={() => setIsHovering(true)}
+          onMouseLeave={() => setIsHovering(false)}
+        >
+          <div className="relative z-10 grid items-stretch gap-2 lg:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)] lg:gap-5">
+            {renderWinnerTeam(winnerTeams[0], 1)}
+            <div className="flex flex-col items-center justify-center gap-2 py-1 lg:py-0">
+              {currentSlide.setLabel && (
+                <span className="rounded-full border border-primary/50 bg-primary/15 px-3 py-1 text-[10px] font-black tracking-wide text-foreground sm:text-xs lg:text-sm">
+                  {currentSlide.setLabel}
+                </span>
+              )}
+              <div className="flex items-center justify-center gap-2">
+                <div className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-primary px-2 text-2xl font-black text-primary-foreground shadow-lg sm:h-14 sm:min-w-14 sm:text-3xl">
+                  {currentSlide.team1_score || 0}
+                </div>
+                <span className="rounded-full bg-accent px-2 py-1 text-[10px] font-black text-accent-foreground sm:text-xs">
+                  VS
+                </span>
+                <div className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-secondary px-2 text-2xl font-black text-secondary-foreground shadow-lg sm:h-14 sm:min-w-14 sm:text-3xl">
+                  {currentSlide.team2_score || 0}
+                </div>
+              </div>
+            </div>
+            {renderWinnerTeam(winnerTeams[1], 2)}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-center gap-3 py-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Previous slide"
+            onClick={() => setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length)}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <div className="flex items-center gap-1.5">
+            {slides.map((slide, index) => (
+              <button
+                key={slide.id}
+                aria-label={`Go to match ${index + 1}`}
+                onClick={() => setCurrentIndex(index)}
+                className={`h-2 rounded-full transition-all ${
+                  index === currentIndex ? 'w-7 bg-primary' : 'w-2 bg-muted-foreground/40 hover:bg-muted-foreground/70'
+                }`}
+              />
+            ))}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Next slide"
+            onClick={() => setCurrentIndex((prev) => (prev + 1) % slides.length)}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div id="enhanced-slideshow" className="w-full">
       {filterButtons}
       
-      {/* Dark Theme Slide - Enhanced Visual with Advanced 3D and Hover Effects */}
+      {/* Match slide with theme-aware colors and 3D effects */}
       <div 
         key={currentSlide?.id ?? 'slide'}
-        className={`relative overflow-hidden rounded-3xl -mx-4 w-[calc(100%+2rem)] cursor-grab active:cursor-grabbing slide-3d-depth slide-3d-card slide-3d-float slide-glow-3d slide-beveled-3d corner-highlight-3d prismatic-3d glow-ring-3d slide-card-glass layer-slide-in-1 ${
-          isWhiteTheme ? 'bg-white/60 border border-foreground/10' : 'bg-gradient-to-br from-slate-900 via-primary/60 to-rose-900'
-        }`}
+        className="relative overflow-hidden rounded-3xl -mx-4 w-[calc(100%+2rem)] cursor-grab active:cursor-grabbing border border-border bg-card text-foreground slide-3d-depth slide-3d-card slide-3d-float slide-glow-3d slide-beveled-3d corner-highlight-3d prismatic-3d glow-ring-3d slide-card-glass layer-slide-in-1"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
       >
         {/* Decorative Blobs with 3D Depth */}
-        <div className="blob blob-3d layer-slide-in-2" style={{ right: '-6rem', top: '-6rem', width: '28rem', height: '28rem', background: 'radial-gradient(circle at 25% 30%, rgba(99,102,241,0.40), transparent 40%)' }} />
-        <div className="blob blob-3d layer-slide-in-3" style={{ left: '-6rem', bottom: '-6rem', width: '22rem', height: '22rem', background: 'radial-gradient(circle at 70% 70%, rgba(236,72,153,0.30), transparent 40%)', animationDelay: '2s' }} />
+        <div className="blob blob-3d layer-slide-in-2" style={{ right: '-6rem', top: '-6rem', width: '28rem', height: '28rem', background: 'radial-gradient(circle at 25% 30%, hsl(var(--primary) / 0.30), transparent 40%)' }} />
+        <div className="blob blob-3d layer-slide-in-3" style={{ left: '-6rem', bottom: '-6rem', width: '22rem', height: '22rem', background: 'radial-gradient(circle at 70% 70%, hsl(var(--secondary) / 0.24), transparent 40%)', animationDelay: '2s' }} />
 
         {/* Main Content */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6 p-3 sm:p-4 md:p-8 lg:p-4 min-h-[380px] sm:min-h-[460px] md:min-h-[560px] lg:min-h-[420px]">
           {/* Left Side - Match Info & Scoreboard */}
           <div className="space-y-3 sm:space-y-4 md:space-y-6 lg:space-y-3 flex flex-col justify-center lg:col-span-2">
             {/* Team Names with Score - Scoreboard Style */}
-            <div className={`space-y-2 sm:space-y-3 lg:space-y-1 rounded-xl p-4 sm:p-6 lg:p-3 border ${
-              isWhiteTheme
-                ? 'bg-foreground/5 border-foreground/20'
-                : 'bg-card/50 border-primary/20'
-            }`}>
+            <div className="space-y-2 sm:space-y-3 lg:space-y-1 rounded-xl p-4 sm:p-6 lg:p-3 border border-border bg-background/50">
               <div className="flex items-center justify-between gap-2 sm:gap-3">
                 <div className="flex-1">
-                  <div className={`text-lg sm:text-2xl md:text-3xl font-black truncate ${
-                    isWhiteTheme ? 'text-foreground' : 'text-white'
-                  }`}>
+                  <div className="text-lg sm:text-2xl md:text-3xl font-black truncate text-foreground">
                     {currentSlide.team1_name}
                     {currentSlide.winner === currentSlide.team1_name && (
-                      <span className={`ml-3 inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${isWhiteTheme ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-500 text-white'}`}>WIN</span>
+                      <span className="ml-3 inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-green-600 text-white">WIN</span>
                     )}
                   </div>
-                  <div className={`text-xs sm:text-sm mt-1 ${
-                    isWhiteTheme ? 'text-foreground/50' : 'text-white/50'
-                  }`}>Team 1</div>
+                  <div className="text-xs sm:text-sm mt-1 text-muted-foreground">Team 1</div>
                 </div>
-                <div className={`text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black px-2 sm:px-4 py-1 sm:py-2 rounded-lg text-layer-3d score-3d-reveal metallic-3d ${
-                  isWhiteTheme 
-                    ? 'text-orange-600 bg-orange-100' 
-                    : 'text-yellow-400 bg-black/50'
-                }`}>
+                <div className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black px-2 sm:px-4 py-1 sm:py-2 rounded-lg text-primary bg-primary/10 text-layer-3d score-3d-reveal metallic-3d">
                   {currentSlide.team1_score || 0}
                 </div>
               </div>
@@ -919,12 +1280,12 @@ export const EnhancedMatchSlideshow = () => {
               {(slideFilter === 'winners' || slideFilter === 'today-winners-a' || slideFilter === 'today-winners-b') && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className={isWhiteTheme ? 'text-foreground/50' : 'text-white/50'}>Performance</span>
-                    <span className={`font-bold ${isWhiteTheme ? 'text-blue-600' : 'text-cyan-400'}`}>{Math.round(((currentSlide.team1_score || 0) / 30) * 100)}%</span>
+                    <span className="text-muted-foreground">Performance</span>
+                    <span className="font-bold text-primary">{Math.round(((currentSlide.team1_score || 0) / 30) * 100)}%</span>
                   </div>
-                  <div className={`w-full h-2 rounded-full overflow-hidden border ${isWhiteTheme ? 'bg-foreground/10 border-foreground/20' : 'bg-white/10 border-white/20'}`}>
+                  <div className="w-full h-2 rounded-full overflow-hidden border border-border bg-muted">
                     <div 
-                      className={`h-full transition-all duration-500 ${isWhiteTheme ? 'bg-blue-600' : 'bg-primary'}`}
+                      className="h-full transition-all duration-500 bg-primary"
                       style={{ width: `${Math.min(((currentSlide.team1_score || 0) / 30) * 100, 100)}%` }}
                     />
                   </div>
@@ -932,20 +1293,20 @@ export const EnhancedMatchSlideshow = () => {
               )}
 
               <div className="text-center py-2 sm:py-3 lg:py-1">
-                <span className={`text-sm sm:text-base font-bold px-3 py-1 rounded-full ${isWhiteTheme ? 'text-foreground/60 bg-foreground/10' : 'text-white/60 bg-white/10'}`}>VS</span>
+                <span className="text-sm sm:text-base font-bold px-3 py-1 rounded-full text-muted-foreground bg-muted">VS</span>
               </div>
 
               <div className="flex items-center justify-between gap-2 sm:gap-3">
                 <div className="flex-1">
-                  <div className={`text-lg sm:text-2xl md:text-3xl font-black truncate ${isWhiteTheme ? 'text-foreground' : 'text-white'}`}>
+                  <div className="text-lg sm:text-2xl md:text-3xl font-black truncate text-foreground">
                     {currentSlide.team2_name}
                     {currentSlide.winner === currentSlide.team2_name && (
-                      <span className={`ml-3 inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${isWhiteTheme ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-500 text-white'}`}>WIN</span>
+                      <span className="ml-3 inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-green-600 text-white">WIN</span>
                     )}
                   </div>
-                  <div className={`text-xs sm:text-sm mt-1 ${isWhiteTheme ? 'text-foreground/50' : 'text-white/50'}`}>Team 2</div>
+                  <div className="text-xs sm:text-sm mt-1 text-muted-foreground">Team 2</div>
                 </div>
-                <div className={`text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black px-2 sm:px-4 py-1 sm:py-2 rounded-lg text-layer-3d score-3d-reveal metallic-3d ${isWhiteTheme ? 'text-pink-600 bg-pink-100' : 'text-yellow-400 bg-black/50'}`}>
+                <div className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black px-2 sm:px-4 py-1 sm:py-2 rounded-lg text-secondary bg-secondary/10 text-layer-3d score-3d-reveal metallic-3d">
                   {currentSlide.team2_score || 0}
                 </div>
               </div>
@@ -954,12 +1315,12 @@ export const EnhancedMatchSlideshow = () => {
               {(slideFilter === 'winners' || slideFilter === 'today-winners-a' || slideFilter === 'today-winners-b') && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className={isWhiteTheme ? 'text-foreground/50' : 'text-white/50'}>Performance</span>
-                    <span className={`font-bold ${isWhiteTheme ? 'text-red-600' : 'text-rose-400'}`}>{Math.round(((currentSlide.team2_score || 0) / 30) * 100)}%</span>
+                    <span className="text-muted-foreground">Performance</span>
+                    <span className="font-bold text-secondary">{Math.round(((currentSlide.team2_score || 0) / 30) * 100)}%</span>
                   </div>
-                  <div className={`w-full h-2 rounded-full overflow-hidden border ${isWhiteTheme ? 'bg-foreground/10 border-foreground/20' : 'bg-white/10 border-white/20'}`}>
+                  <div className="w-full h-2 rounded-full overflow-hidden border border-border bg-muted">
                     <div 
-                      className={`h-full transition-all duration-500 ${isWhiteTheme ? 'bg-red-600' : 'bg-destructive'}`}
+                      className="h-full transition-all duration-500 bg-secondary"
                       style={{ width: `${Math.min(((currentSlide.team2_score || 0) / 30) * 100, 100)}%` }}
                     />
                   </div>
@@ -969,12 +1330,12 @@ export const EnhancedMatchSlideshow = () => {
 
             {/* Winner Banner - Only show on winners slide */}
             {currentSlide.winner && (slideFilter === 'winners' || slideFilter === 'today-winners-a' || slideFilter === 'today-winners-b') && (
-              <div className={`relative overflow-hidden rounded-xl p-0.5 shadow-2xl layer-slide-in-4 ${isWhiteTheme ? 'bg-gradient-to-r from-amber-500 to-orange-500' : 'bg-gradient-to-r from-primary via-primary to-primary'}`}>
-                <div className={`rounded-lg px-4 sm:px-6 py-4 sm:py-5 lg:py-3 text-center relative slide-beveled-3d metallic-3d ${isWhiteTheme ? 'bg-white' : 'bg-card'}`}>
+              <div className="relative overflow-hidden rounded-xl p-0.5 shadow-2xl bg-gradient-to-r from-primary to-accent layer-slide-in-4">
+                <div className="rounded-lg px-4 sm:px-6 py-4 sm:py-5 lg:py-3 text-center relative bg-card text-card-foreground slide-beveled-3d metallic-3d">
                   {/* Animated background particles */}
                   <div className="absolute inset-0 overflow-hidden rounded-lg">
-                    <div className="absolute -top-1/2 -right-1/2 w-96 h-96 rounded-full blur-3xl animate-pulse" style={{ background: isWhiteTheme ? 'rgba(251, 146, 60, 0.1)' : 'rgba(234, 179, 8, 0.1)' }}></div>
-                    <div className="absolute -bottom-1/2 -left-1/2 w-96 h-96 rounded-full blur-3xl animate-pulse" style={{ background: isWhiteTheme ? 'rgba(249, 115, 22, 0.1)' : 'rgba(234, 179, 8, 0.1)', animationDelay: '1s' }}></div>
+                    <div className="absolute -top-1/2 -right-1/2 w-96 h-96 rounded-full blur-3xl animate-pulse" style={{ background: 'hsl(var(--accent) / 0.12)' }}></div>
+                    <div className="absolute -bottom-1/2 -left-1/2 w-96 h-96 rounded-full blur-3xl animate-pulse" style={{ background: 'hsl(var(--primary) / 0.12)', animationDelay: '1s' }}></div>
                   </div>
                   
                   <div className="relative z-10 space-y-3">
@@ -986,16 +1347,16 @@ export const EnhancedMatchSlideshow = () => {
                       </div>
 
                       {currentWinCount > 1 && (
-                        <div className={`slide-badge ${isWhiteTheme ? 'bg-orange-100 text-orange-800 border-orange-200' : 'bg-gradient-to-r from-amber-400 to-orange-500 text-white'}`}>
+                        <div className="slide-badge bg-accent text-accent-foreground border border-accent/50">
                           {currentWinCount} wins today
                         </div>
                       )}
                     </div>
 
-                    <div className={`font-black text-2xl sm:text-4xl bg-clip-text text-transparent text-3d-pop ${isWhiteTheme ? 'bg-gradient-to-r from-amber-400 to-orange-400' : 'bg-gradient-to-r from-amber-300 to-pink-500'}`}>
+                    <div className="font-black text-2xl sm:text-4xl bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent text-3d-pop">
                       {currentSlide.winner}
                     </div>
-                    <div className={`font-bold text-xs sm:text-sm tracking-widest uppercase text-3d-pop ${isWhiteTheme ? 'text-orange-600' : 'text-amber-300'}`} style={{ animationDelay: '0.3s' }}>
+                    <div className="font-bold text-xs sm:text-sm tracking-widest uppercase text-primary text-3d-pop" style={{ animationDelay: '0.3s' }}>
                       ⚡ Win • {currentSlide.date} ⚡
                     </div>
 
@@ -1014,34 +1375,34 @@ export const EnhancedMatchSlideshow = () => {
 
             {/* Match Details */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3">
-              <div className={`rounded-lg sm:rounded-xl p-2 sm:p-3 border ${isWhiteTheme ? 'bg-foreground/5 border-foreground/10' : 'bg-white/5 border-white/10'}`}>
-                <div className={`text-xs ${isWhiteTheme ? 'text-foreground/50' : 'text-white/50'}`}>📅 DATE</div>
-                <div className={`font-bold text-xs sm:text-sm ${isWhiteTheme ? 'text-foreground' : 'text-white'}`}>{currentSlide.date}</div>
+              <div className="rounded-lg sm:rounded-xl p-2 sm:p-3 border border-border bg-background/50">
+                <div className="text-xs text-muted-foreground">📅 DATE</div>
+                <div className="font-bold text-xs sm:text-sm text-foreground">{currentSlide.date}</div>
               </div>
-              <div className={`rounded-lg sm:rounded-xl p-2 sm:p-3 border ${isWhiteTheme ? 'bg-foreground/5 border-foreground/10' : 'bg-white/5 border-white/10'}`}>
-                <div className={`text-xs ${isWhiteTheme ? 'text-foreground/50' : 'text-white/50'}`}>⏰ TIME</div>
-                <div className={`font-bold text-xs sm:text-sm ${isWhiteTheme ? 'text-foreground' : 'text-white'}`}>{formatTimeToTwelveHour(currentSlide.match_time)}</div>
+              <div className="rounded-lg sm:rounded-xl p-2 sm:p-3 border border-border bg-background/50">
+                <div className="text-xs text-muted-foreground">⏰ TIME</div>
+                <div className="font-bold text-xs sm:text-sm text-foreground">{formatTimeToTwelveHour(currentSlide.match_time)}</div>
               </div>
-              <div className={`rounded-lg sm:rounded-xl p-2 sm:p-3 border ${isWhiteTheme ? 'bg-foreground/5 border-foreground/10' : 'bg-white/5 border-white/10'}`}>
-                <div className={`text-xs ${isWhiteTheme ? 'text-foreground/50' : 'text-white/50'}`}>📍 VENUE</div>
-                <div className={`font-bold text-xs sm:text-sm ${isWhiteTheme ? 'text-foreground' : 'text-white'}`}>{currentSlide.venue}</div>
+              <div className="rounded-lg sm:rounded-xl p-2 sm:p-3 border border-border bg-background/50">
+                <div className="text-xs text-muted-foreground">📍 VENUE</div>
+                <div className="font-bold text-xs sm:text-sm text-foreground">{currentSlide.venue}</div>
               </div>
-              <div className={`rounded-lg sm:rounded-xl p-2 sm:p-3 border ${isWhiteTheme ? 'bg-foreground/5 border-foreground/10' : 'bg-white/5 border-white/10'}`}>
-                <div className={`text-xs ${isWhiteTheme ? 'text-foreground/50' : 'text-white/50'}`}>🏆 GROUP</div>
-                <div className={`font-bold text-xs sm:text-sm ${isWhiteTheme ? 'text-foreground' : 'text-white'}`}>{currentSlide.group_name}</div>
+              <div className="rounded-lg sm:rounded-xl p-2 sm:p-3 border border-border bg-background/50">
+                <div className="text-xs text-muted-foreground">🏆 GROUP</div>
+                <div className="font-bold text-xs sm:text-sm text-foreground">{currentSlide.group_name}</div>
               </div>
             </div>
           </div>
 
           {/* Right Side - Player Scores & Photos (always visible) */}
-          <div className={`relative rounded-xl p-4 sm:p-6 lg:p-3 border overflow-hidden ${isWhiteTheme ? 'bg-foreground/5 border-foreground/20' : 'bg-card/60 border-primary/20'} lg:col-span-1`}>
+          <div className="relative rounded-xl p-4 sm:p-6 lg:p-3 border border-border overflow-hidden bg-card/60 lg:col-span-1">
             {/* Decorative gradient background */}
-            <div className="absolute inset-0 rounded-xl pointer-events-none" style={{ background: isWhiteTheme ? 'linear-gradient(135deg, rgba(59,130,246,0.03), transparent)' : 'linear-gradient(135deg, rgba(2,6,23,0.05), transparent)' }} />
+            <div className="absolute inset-0 rounded-xl pointer-events-none" style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.08), transparent)' }} />
             
             <div className="relative z-10 grid grid-cols-2 gap-4 sm:gap-5 md:gap-6 lg:gap-y-2 h-full place-content-center">
               {/* Team 1 Players */}
               <div className="col-span-2 text-center mb-2">
-                <div className={`text-sm font-bold rounded-full px-3 py-1 inline-block border ${isWhiteTheme ? 'text-blue-700 bg-blue-100 border-blue-300' : 'text-cyan-400 bg-cyan-600/20 border-cyan-400/30'}`}>
+                <div className="text-sm font-bold rounded-full px-3 py-1 inline-block border text-primary bg-primary/10 border-primary/30">
                   {currentSlide.team1_name}
                   {currentSlide.winner === currentSlide.team1_name && (
                     <span className="ml-2 inline-block win-badge text-[12px] sm:text-sm font-semibold px-3 py-1.5 rounded-full bg-emerald-500 text-white">WIN</span>
@@ -1063,11 +1424,11 @@ export const EnhancedMatchSlideshow = () => {
               )}
               
               {/* Divider */}
-              <div className={`col-span-2 h-px bg-gradient-to-r ${isWhiteTheme ? 'from-transparent via-foreground/20 to-transparent' : 'from-transparent via-white/20 to-transparent'} my-2`}></div>
+              <div className="col-span-2 h-px bg-gradient-to-r from-transparent via-border to-transparent my-2"></div>
               
               {/* Team 2 Players */}
               <div className="col-span-2 text-center mb-2">
-                <div className={`text-sm font-bold rounded-full px-3 py-1 inline-block border ${isWhiteTheme ? 'text-red-700 bg-red-100 border-red-300' : 'text-rose-400 bg-rose-600/20 border-rose-400/30'}`}>
+                <div className="text-sm font-bold rounded-full px-3 py-1 inline-block border text-secondary bg-secondary/10 border-secondary/30">
                   {currentSlide.team2_name}
                   {currentSlide.winner === currentSlide.team2_name && (
                     <span className="ml-2 inline-block win-badge text-[12px] sm:text-sm font-semibold px-3 py-1.5 rounded-full bg-emerald-500 text-white">WIN</span>
@@ -1091,10 +1452,10 @@ export const EnhancedMatchSlideshow = () => {
 
             {/* Player photo row for extra visual */}
             <div className="mt-4 grid grid-cols-4 gap-3">
-              <PlayerCard photo={currentSlide.team1_player1_photo} name={currentSlide.team1_player1_name} gradient="bg-gradient-to-br from-purple-600 to-pink-600" />
-              <PlayerCard photo={currentSlide.team1_player2_photo} name={currentSlide.team1_player2_name} gradient="bg-gradient-to-br from-pink-500 to-orange-500" />
-              <PlayerCard photo={currentSlide.team2_player1_photo} name={currentSlide.team2_player1_name} gradient="bg-gradient-to-br from-cyan-500 to-blue-600" />
-              <PlayerCard photo={currentSlide.team2_player2_photo} name={currentSlide.team2_player2_name} gradient="bg-gradient-to-br from-orange-500 to-red-600" />
+              <PlayerCard photo={currentSlide.team1_player1_photo} name={currentSlide.team1_player1_name} />
+              <PlayerCard photo={currentSlide.team1_player2_photo} name={currentSlide.team1_player2_name} />
+              <PlayerCard photo={currentSlide.team2_player1_photo} name={currentSlide.team2_player1_name} />
+              <PlayerCard photo={currentSlide.team2_player2_photo} name={currentSlide.team2_player2_name} />
             </div>
           </div>
 
@@ -1104,11 +1465,7 @@ export const EnhancedMatchSlideshow = () => {
             size="icon"
             aria-label="Previous slide"
             onClick={() => setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length)}
-            className={`absolute left-0 top-1/2 z-20 h-8 w-8 sm:h-10 sm:w-10 -translate-y-1/2 rounded-full border backdrop-blur-sm ${
-              isWhiteTheme
-                ? 'border-foreground/20 bg-white/70 text-foreground hover:bg-white'
-                : 'border-white/20 bg-black/40 text-white hover:bg-black/60'
-            }`}
+            className="absolute left-0 top-1/2 z-20 h-8 w-8 sm:h-10 sm:w-10 -translate-y-1/2 rounded-full border border-border bg-card/80 text-foreground backdrop-blur-sm hover:bg-muted"
           >
             <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
@@ -1118,18 +1475,14 @@ export const EnhancedMatchSlideshow = () => {
             size="icon"
             aria-label="Next slide"
             onClick={() => setCurrentIndex((prev) => (prev + 1) % slides.length)}
-            className={`absolute right-0 top-1/2 z-20 h-8 w-8 sm:h-10 sm:w-10 -translate-y-1/2 rounded-full border backdrop-blur-sm ${
-              isWhiteTheme
-                ? 'border-foreground/20 bg-white/70 text-foreground hover:bg-white'
-                : 'border-white/20 bg-black/40 text-white hover:bg-black/60'
-            }`}
+            className="absolute right-0 top-1/2 z-20 h-8 w-8 sm:h-10 sm:w-10 -translate-y-1/2 rounded-full border border-border bg-card/80 text-foreground backdrop-blur-sm hover:bg-muted"
           >
             <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         </div>
 
         {/* Navigation & Indicators */}
-        <div className={`flex items-center justify-center gap-3 sm:gap-4 md:gap-6 py-3 sm:py-4 md:py-6 lg:py-4 border-t flex-wrap ${isWhiteTheme ? 'border-foreground/10' : 'border-white/10'}`}>
+        <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6 py-3 sm:py-4 md:py-6 lg:py-4 border-t border-border flex-wrap">
           <div className="flex gap-1 sm:gap-2 flex-wrap justify-center">
             {slides.map((_, idx) => (
               <button
@@ -1137,8 +1490,8 @@ export const EnhancedMatchSlideshow = () => {
                 onClick={() => setCurrentIndex(idx)}
                 className={`rounded-full transition-all ${
                   idx === currentIndex 
-                    ? `w-6 sm:w-8 h-2 sm:h-2.5 ${isWhiteTheme ? 'bg-orange-600' : 'bg-cyan-500'}` 
-                    : `w-2 h-2 sm:h-2.5 ${isWhiteTheme ? 'bg-gray-400 hover:bg-gray-600' : 'bg-white/30 hover:bg-white/50'}`
+                    ? 'w-6 sm:w-8 h-2 sm:h-2.5 bg-primary'
+                    : 'w-2 h-2 sm:h-2.5 bg-muted-foreground/40 hover:bg-muted-foreground/70'
                 }`}
               />
             ))}

@@ -1,12 +1,31 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-export type ThemeName = "ocean" | "forest" | "sunset" | "amethyst" | "gold" | "sky" | "white";
+export type ThemeName =
+  | "ocean"
+  | "forest"
+  | "sunset"
+  | "amethyst"
+  | "gold"
+  | "sky"
+  | "white"
+  | "dark"
+  | "midnight"
+  | "graphite"
+  | "rose"
+  | "lavender"
+  | "mint"
+  | "coral"
+  | "emerald"
+  | "aurora"
+  | "cyber"
+  | "monsoon";
 
 interface ThemeColors {
   background: string;
   foreground: string;
   card: string;
   "card-foreground": string;
+  popover: string;
   "popover-foreground": string;
   primary: string;
   "primary-foreground": string;
@@ -23,12 +42,40 @@ interface ThemeColors {
   "muted-foreground": string;
 }
 
+const createDarkTheme = (
+  hue: number,
+  primary: string,
+  secondary: string,
+  accent: string,
+): ThemeColors => ({
+  background: `${hue} 22% 7%`,
+  foreground: "210 40% 98%",
+  card: `${hue} 18% 11%`,
+  "card-foreground": "210 40% 98%",
+  popover: `${hue} 18% 11%`,
+  "popover-foreground": "210 40% 98%",
+  primary,
+  "primary-foreground": "225 25% 8%",
+  secondary,
+  "secondary-foreground": "225 25% 8%",
+  accent,
+  "accent-foreground": "225 25% 8%",
+  destructive: "0 72% 51%",
+  "destructive-foreground": "210 40% 98%",
+  border: `${hue} 14% 21%`,
+  input: `${hue} 14% 21%`,
+  ring: primary,
+  muted: `${hue} 14% 16%`,
+  "muted-foreground": "215 20% 68%",
+});
+
 const THEMES: Record<ThemeName, ThemeColors> = {
   ocean: {
     background: "240 20% 8%",
     foreground: "210 40% 98%",
     card: "240 16% 12%",
     "card-foreground": "210 40% 98%",
+    popover: "240 16% 12%",
     "popover-foreground": "210 40% 98%",
     primary: "200 100% 50%",
     "primary-foreground": "240 20% 8%",
@@ -49,6 +96,7 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     foreground: "120 40% 98%",
     card: "120 16% 12%",
     "card-foreground": "120 40% 98%",
+    popover: "120 16% 12%",
     "popover-foreground": "120 40% 98%",
     primary: "140 70% 50%",
     "primary-foreground": "120 20% 8%",
@@ -69,6 +117,7 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     foreground: "20 40% 98%",
     card: "20 16% 12%",
     "card-foreground": "20 40% 98%",
+    popover: "20 16% 12%",
     "popover-foreground": "20 40% 98%",
     primary: "30 100% 55%",
     "primary-foreground": "20 20% 8%",
@@ -89,6 +138,7 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     foreground: "260 40% 98%",
     card: "260 16% 12%",
     "card-foreground": "260 40% 98%",
+    popover: "260 16% 12%",
     "popover-foreground": "260 40% 98%",
     primary: "270 80% 60%",
     "primary-foreground": "260 20% 8%",
@@ -109,6 +159,7 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     foreground: "35 40% 98%",
     card: "35 18% 14%",
     "card-foreground": "35 40% 98%",
+    popover: "35 18% 14%",
     "popover-foreground": "35 40% 98%",
     primary: "45 100% 60%",
     "primary-foreground": "35 25% 10%",
@@ -129,6 +180,7 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     foreground: "200 40% 98%",
     card: "200 25% 18%",
     "card-foreground": "200 40% 98%",
+    popover: "200 25% 18%",
     "popover-foreground": "200 40% 98%",
     primary: "210 100% 60%",
     "primary-foreground": "200 30% 12%",
@@ -149,6 +201,7 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     foreground: "0 0% 8%",
     card: "0 0% 100%",
     "card-foreground": "0 0% 8%",
+    popover: "0 0% 100%",
     "popover-foreground": "0 0% 8%",
     primary: "220 90% 50%",
     "primary-foreground": "0 0% 100%",
@@ -164,6 +217,17 @@ const THEMES: Record<ThemeName, ThemeColors> = {
     muted: "0 0% 90%",
     "muted-foreground": "0 0% 35%",
   },
+  dark: createDarkTheme(225, "210 100% 68%", "185 85% 58%", "280 90% 72%"),
+  midnight: createDarkTheme(235, "225 100% 70%", "195 90% 60%", "265 95% 72%"),
+  graphite: createDarkTheme(220, "195 90% 60%", "35 95% 60%", "280 75% 70%"),
+  rose: createDarkTheme(335, "340 85% 68%", "15 90% 62%", "285 80% 72%"),
+  lavender: createDarkTheme(265, "270 85% 72%", "220 90% 68%", "320 85% 70%"),
+  mint: createDarkTheme(165, "155 70% 58%", "185 80% 60%", "95 70% 58%"),
+  coral: createDarkTheme(15, "15 90% 62%", "340 80% 65%", "45 95% 60%"),
+  emerald: createDarkTheme(150, "150 75% 52%", "85 75% 58%", "185 85% 60%"),
+  aurora: createDarkTheme(195, "155 75% 58%", "190 90% 62%", "270 85% 70%"),
+  cyber: createDarkTheme(285, "300 100% 65%", "180 100% 55%", "55 100% 60%"),
+  monsoon: createDarkTheme(205, "205 90% 64%", "165 60% 58%", "35 90% 62%"),
 };
 
 interface ThemeContextType {
@@ -177,7 +241,9 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentTheme, setCurrentTheme] = useState<ThemeName>(() => {
     const saved = localStorage.getItem("app-theme");
-    return (saved as ThemeName) || "ocean";
+    return saved && Object.prototype.hasOwnProperty.call(THEMES, saved)
+      ? (saved as ThemeName)
+      : "ocean";
   });
 
   useEffect(() => {

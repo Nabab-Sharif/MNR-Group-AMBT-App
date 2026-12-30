@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Maximize2, X } from "lucide-react";
+import { LayoutGrid, Maximize2, X } from "lucide-react";
 import { LiveScoreboard } from "@/components/LiveScoreboard";
 import { WinCelebration } from "@/components/WinCelebration";
 import { WelcomeMessage } from "@/components/WelcomeMessage";
@@ -241,30 +241,23 @@ const Home = () => {
         {/* Live Scoreboards (always visible when live matches exist) */}
         {liveMatches.length > 0 && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="bg-red-600 rounded-lg p-3">
-                  <div className="h-6 w-6 bg-white rounded" />
-                </div>
-                <div>
-                  <h2 className="text-2xl font-bold text-red-500">Live Matches</h2>
-                  <p className="text-sm text-muted-foreground">All active live scoreboards</p>
-                </div>
-              </div>
-              {liveMatches.length >= 2 && (
+            {liveMatches.length >= 2 && (
+              <div className="flex justify-end">
                 <Button
                   variant={liveMatchesDoubleView ? 'default' : 'outline'}
-                  size="sm"
+                  size="icon"
+                  aria-label={liveMatchesDoubleView ? 'Switch to one column' : 'Switch to two columns'}
+                  title={liveMatchesDoubleView ? 'Switch to one column' : 'Switch to two columns'}
                   onClick={() => {
                     setLiveMatchesDoubleView(!liveMatchesDoubleView);
                     localStorage.setItem('live-matches-double-view', JSON.stringify(!liveMatchesDoubleView));
                   }}
                   className={liveMatchesDoubleView ? 'bg-purple-600 hover:bg-purple-700' : ''}
                 >
-                  {liveMatchesDoubleView ? '2 Column' : '1 Column'}
+                  <LayoutGrid className="h-4 w-4" />
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className={`grid ${liveMatchesDoubleView && liveMatches.length >= 2 ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'} gap-4 w-full`}>
               {liveMatches.map((m) => (

@@ -2,7 +2,7 @@ import { useTheme, type ThemeName } from "@/contexts/ThemeContext";
 import { Palette } from "lucide-react";
 import { useState } from "react";
 
-const THEME_COLORS = {
+const THEME_COLORS: Record<ThemeName, { name: string; primary: string; secondary: string; gradient: string; icon: string }> = {
   ocean: {
     name: "Ocean",
     primary: "#0096FF",
@@ -52,6 +52,83 @@ const THEME_COLORS = {
     gradient: "from-blue-500 to-purple-500",
     icon: "⚪",
   },
+  dark: {
+    name: "Dark",
+    primary: "#4DADFF",
+    secondary: "#27D1D1",
+    gradient: "from-slate-900 to-slate-700",
+    icon: "🌑",
+  },
+  midnight: {
+    name: "Midnight",
+    primary: "#668CFF",
+    secondary: "#33C7E8",
+    gradient: "from-indigo-950 to-blue-700",
+    icon: "🌌",
+  },
+  graphite: {
+    name: "Graphite",
+    primary: "#33B8E8",
+    secondary: "#F5A623",
+    gradient: "from-zinc-900 to-slate-600",
+    icon: "⚙️",
+  },
+  rose: {
+    name: "Rose",
+    primary: "#F06491",
+    secondary: "#F47B5D",
+    gradient: "from-rose-950 to-pink-600",
+    icon: "🌹",
+  },
+  lavender: {
+    name: "Lavender",
+    primary: "#B07AF5",
+    secondary: "#6F9AFF",
+    gradient: "from-violet-950 to-purple-600",
+    icon: "🪻",
+  },
+  mint: {
+    name: "Mint",
+    primary: "#53D6A9",
+    secondary: "#39C7D9",
+    gradient: "from-emerald-950 to-teal-600",
+    icon: "🍃",
+  },
+  coral: {
+    name: "Coral",
+    primary: "#F06F45",
+    secondary: "#EB5D83",
+    gradient: "from-orange-950 to-rose-600",
+    icon: "🪸",
+  },
+  emerald: {
+    name: "Emerald",
+    primary: "#21C77A",
+    secondary: "#A0D943",
+    gradient: "from-emerald-950 to-green-600",
+    icon: "💎",
+  },
+  aurora: {
+    name: "Aurora",
+    primary: "#53D6A9",
+    secondary: "#39C7D9",
+    gradient: "from-teal-900 via-cyan-700 to-violet-700",
+    icon: "✨",
+  },
+  cyber: {
+    name: "Cyber",
+    primary: "#E033FF",
+    secondary: "#00E6D1",
+    gradient: "from-fuchsia-950 via-purple-800 to-cyan-700",
+    icon: "⚡",
+  },
+  monsoon: {
+    name: "Monsoon",
+    primary: "#4D9FEB",
+    secondary: "#68C7A7",
+    gradient: "from-slate-900 via-blue-800 to-teal-700",
+    icon: "🌧️",
+  },
 };
 
 export const ThemeSelector = () => {
@@ -62,15 +139,17 @@ export const ThemeSelector = () => {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-2.5 rounded-lg bg-white/10 hover:bg-white/20 transition-all duration-300 border border-white/20 hover:border-white/40 group"
+        className="p-2.5 rounded-lg bg-card hover:bg-muted transition-all duration-300 border border-border group"
         title="Change website theme"
+        aria-label="Change website theme"
+        aria-expanded={isOpen}
       >
         <Palette className="w-5 h-5 text-foreground group-hover:scale-110 transition-transform" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-3 bg-card border border-white/20 rounded-xl shadow-2xl p-4 w-96 z-50 backdrop-blur-sm">
-          <div className="flex items-center gap-2 mb-4 pb-3 border-b border-white/10">
+        <div className="absolute right-0 mt-3 bg-card border border-border rounded-xl shadow-2xl p-4 w-[90vw] max-w-lg max-h-[80vh] overflow-y-auto z-50 backdrop-blur-sm">
+          <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border">
             <Palette className="w-4 h-4 text-accent" />
             <h3 className="font-semibold text-foreground">Website Theme</h3>
           </div>
@@ -83,6 +162,8 @@ export const ThemeSelector = () => {
               return (
                 <button
                   key={theme}
+                  aria-label={`Select ${themeInfo.name} theme`}
+                  aria-pressed={isActive}
                   onClick={() => {
                     setTheme(theme);
                     setIsOpen(false);
@@ -116,17 +197,17 @@ export const ThemeSelector = () => {
           </div>
 
           {/* Preview colors */}
-          <div className="mt-4 pt-4 border-t border-white/10">
+          <div className="mt-4 pt-4 border-t border-border">
             <p className="text-xs text-muted-foreground mb-2">Current Theme</p>
             <div className="flex gap-2">
               <div
-                className="w-6 h-6 rounded-lg border border-white/20"
+                className="w-6 h-6 rounded-lg border border-border"
                 style={{
                   backgroundColor: THEME_COLORS[currentTheme].primary,
                 }}
               />
               <div
-                className="w-6 h-6 rounded-lg border border-white/20"
+                className="w-6 h-6 rounded-lg border border-border"
                 style={{
                   backgroundColor: THEME_COLORS[currentTheme].secondary,
                 }}
