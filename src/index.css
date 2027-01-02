@@ -1943,6 +1943,8 @@ All colors MUST be HSL.
 
 .firework-launch {
     position: absolute;
+    top: 50%;
+    left: 50%;
     width: 0;
     height: 0;
     animation-duration: 4s;
@@ -1951,38 +1953,38 @@ All colors MUST be HSL.
 }
 
 .firework-launch-top-left {
-    top: 0;
-    left: 0;
     animation-name: firework-launch-top-left;
 }
 
 .firework-launch-top-right {
-    top: 0;
-    right: 0;
     animation-name: firework-launch-top-right;
 }
 
 .firework-launch-bottom-left {
-    bottom: 0;
-    left: 0;
     animation-name: firework-launch-bottom-left;
 }
 
 .firework-launch-bottom-right {
-    right: 0;
-    bottom: 0;
     animation-name: firework-launch-bottom-right;
+}
+
+.firework-launch-welcome {
+    animation-name: firework-launch-welcome;
+}
+
+.firework-launch-best-luck {
+    animation-name: firework-launch-best-luck;
 }
 
 .firework-rocket {
     position: absolute;
     top: 0;
     left: 0;
-    width: 8px;
-    height: 8px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
-    background: white;
-    box-shadow: 0 0 12px 5px rgba(255, 230, 120, 0.95);
+    background: currentColor;
+    box-shadow: 0 0 8px 3px currentColor;
     animation: firework-rocket-flight 4s ease-in infinite;
 }
 
@@ -1990,10 +1992,10 @@ All colors MUST be HSL.
     position: absolute;
     top: 2px;
     left: 50%;
-    width: 4px;
-    height: 42px;
+    width: 2px;
+    height: 32px;
     border-radius: 50%;
-    background: linear-gradient(to bottom, rgba(255, 235, 150, 0.95), transparent);
+    background: linear-gradient(to bottom, currentColor, transparent);
     content: "";
     transform-origin: top center;
 }
@@ -2008,23 +2010,27 @@ All colors MUST be HSL.
     transform: translateX(-50%) rotate(45deg);
 }
 
+.firework-rocket-best-luck::after {
+    transform: translateX(-50%) rotate(180deg);
+}
+
 .firework-explosion {
     position: absolute;
     top: 0;
     left: 0;
-    width: 11rem;
-    height: 11rem;
+    width: 8rem;
+    height: 8rem;
     opacity: 0;
     transform: translate(-50%, -50%) scale(0.05);
     transform-origin: center;
-    filter: drop-shadow(0 0 8px rgba(255, 235, 160, 0.9));
+    filter: drop-shadow(0 0 5px rgba(255, 235, 160, 0.8));
     animation: firework-explosion 4s ease-out infinite;
 }
 
 @media (min-width: 640px) {
     .firework-explosion {
-        width: 14rem;
-        height: 14rem;
+        width: 10rem;
+        height: 10rem;
     }
 }
 
@@ -2032,28 +2038,42 @@ All colors MUST be HSL.
     0%,
     8% { transform: translate(0, 0); }
     42%,
-    100% { transform: translate(34vw, 42vh); }
+    100% { transform: translate(-35vw, -35vh); }
 }
 
 @keyframes firework-launch-top-right {
     0%,
     8% { transform: translate(0, 0); }
     42%,
-    100% { transform: translate(-34vw, 42vh); }
+    100% { transform: translate(35vw, -35vh); }
 }
 
 @keyframes firework-launch-bottom-left {
     0%,
     8% { transform: translate(0, 0); }
     42%,
-    100% { transform: translate(34vw, -42vh); }
+    100% { transform: translate(-35vw, 35vh); }
 }
 
 @keyframes firework-launch-bottom-right {
     0%,
     8% { transform: translate(0, 0); }
     42%,
-    100% { transform: translate(-34vw, -42vh); }
+    100% { transform: translate(35vw, 35vh); }
+}
+
+@keyframes firework-launch-welcome {
+    0%,
+    8% { transform: translate(0, 0); }
+    42%,
+    100% { transform: translate(0, -38vh); }
+}
+
+@keyframes firework-launch-best-luck {
+    0%,
+    8% { transform: translate(0, 0); }
+    42%,
+    100% { transform: translate(0, 38vh); }
 }
 
 @keyframes firework-rocket-flight {

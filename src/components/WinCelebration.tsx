@@ -1,6 +1,7 @@
 import { Star, X } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { playWinSound } from "@/lib/soundEffects";
+import { Fireworks } from "@/components/Fireworks";
 
 interface WinCelebrationProps {
   match: any;
@@ -87,64 +88,6 @@ const FloatingStars = () => {
           }}
           fill="currentColor"
         />
-      ))}
-    </div>
-  );
-};
-
-const Fireworks = () => {
-  const bursts = [
-    { id: "top-left", delay: "0s" },
-    { id: "top-right", delay: "1s" },
-    { id: "bottom-left", delay: "2s" },
-    { id: "bottom-right", delay: "3s" },
-  ];
-  const colors = ["#FFD700", "#FF6B6B", "#4ECDC4", "#45B7D1", "#DDA0DD"];
-
-  return (
-    <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden="true">
-      {bursts.map((burst) => (
-        <div
-          key={burst.id}
-          className={`firework-launch firework-launch-${burst.id}`}
-          style={{ animationDelay: burst.delay }}
-        >
-          <span
-            className={`firework-rocket firework-rocket-${burst.id}`}
-            style={{ animationDelay: burst.delay }}
-          />
-          <svg
-            viewBox="0 0 100 100"
-            className="firework-explosion"
-            style={{ animationDelay: burst.delay }}
-          >
-            {Array.from({ length: 18 }, (_, index) => {
-              const angle = (index / 18) * Math.PI * 2;
-              const innerRadius = 16;
-              const outerRadius = index % 3 === 0 ? 46 : 40;
-              const innerX = 50 + Math.cos(angle) * innerRadius;
-              const innerY = 50 + Math.sin(angle) * innerRadius;
-              const outerX = 50 + Math.cos(angle) * outerRadius;
-              const outerY = 50 + Math.sin(angle) * outerRadius;
-              const color = colors[index % colors.length];
-
-              return (
-                <g key={`${burst.id}-${index}`}>
-                  <line
-                    x1={innerX}
-                    y1={innerY}
-                    x2={outerX}
-                    y2={outerY}
-                    stroke={color}
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                  />
-                  <circle cx={outerX} cy={outerY} r="3" fill={color} />
-                </g>
-              );
-            })}
-          </svg>
-        </div>
       ))}
     </div>
   );

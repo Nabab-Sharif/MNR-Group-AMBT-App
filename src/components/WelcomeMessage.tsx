@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Fireworks } from "@/components/Fireworks";
 import { formatTimeToTwelveHour } from "@/lib/utils";
 import { useEffect, useRef } from "react";
 
@@ -26,17 +27,25 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
       className="welcome-message-overlay fixed inset-0 z-50 overflow-y-auto bg-gradient-to-br from-purple-950 via-slate-900 to-purple-950 flex items-start sm:items-center justify-center p-3 py-8 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
+      <Fireworks
+        className="z-20"
+        leftColor="#2dd4bf"
+        rightColor="#fb923c"
+        welcomeColor="#ec4899"
+        bestLuckColor="#fbbf24"
+      />
+
       {/* Close Button */}
       <Button
         onClick={onClose}
         size="icon"
         variant="ghost"
-        className="absolute top-4 right-4 z-10 text-white/70"
+        className="absolute top-4 right-4 z-30 text-white/70"
       >
         <X className="h-6 w-6" />
       </Button>
       
-      <div className="text-center space-y-4 sm:space-y-6 lg:space-y-3 animate-scale-in w-full" onClick={(e) => e.stopPropagation()} ref={messageRef}>
+      <div className="relative z-10 text-center space-y-4 sm:space-y-6 lg:space-y-3 animate-scale-in w-full" onClick={(e) => e.stopPropagation()} ref={messageRef}>
         {/* Welcome Title */}
         <div>
           <h1 className="text-5xl sm:text-7xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-rose-500 animate-shimmer">
