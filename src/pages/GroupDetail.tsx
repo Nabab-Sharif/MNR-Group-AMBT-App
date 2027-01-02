@@ -356,7 +356,7 @@ const GroupDetail = () => {
   const sortedPlayers = Object.values(playerMap).sort((a, b) => b.totalPoints - a.totalPoints);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background p-6">
+    <div className="min-h-screen flex flex-col bg-background px-0 py-2 sm:p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
@@ -369,11 +369,11 @@ const GroupDetail = () => {
             <ArrowLeft className="h-5 w-5 text-foreground" />
           </Button>
           <div>
-            <h1 className="text-4xl font-extrabold text-foreground">{groupName}</h1>
-            <p className="text-muted-foreground">Tournament Group Details</p>
+            <h1 className="text-xl sm:text-4xl font-extrabold text-foreground">{groupName}</h1>
+            <p className="text-xs sm:text-base text-muted-foreground">Tournament Group Details</p>
           </div>
         </div>
-        <Badge className="bg-gradient-to-r from-primary to-accent text-primary-foreground px-4 py-2 text-lg">
+        <Badge className="bg-gradient-to-r from-primary to-accent text-primary-foreground px-2 py-1 text-xs sm:px-4 sm:py-2 sm:text-lg">
          Total Group Sets: {matches.length} 
         </Badge>
       </div>
@@ -381,33 +381,8 @@ const GroupDetail = () => {
       {/* Group Standings Section */}
       <GroupStandings matches={matches} groupName={groupName} />
 
-      {/* Statistics + Scoreboard Section */}
-      <div className="mb-8 grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
-        {/* Statistics */}
-        <Card className="lg:col-span-1 p-4 sm:p-6 bg-card border-primary/20 backdrop-blur">
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-3 sm:mb-4">📊 Statistics</h2>
-          <div className="space-y-2 sm:space-y-3">
-            <div className="p-2 sm:p-3 bg-primary/10 rounded-lg border border-primary/20">
-              <div className="text-muted-foreground text-xs sm:text-sm">Total Group Sets</div>
-              <div className="text-2xl sm:text-4xl font-extrabold text-primary">{matches.length}</div>
-            </div>
-            <div className="p-2 sm:p-3 bg-primary/10 rounded-lg border border-primary/20">
-              <div className="text-muted-foreground text-xs sm:text-sm">Completed</div>
-              <div className="text-2xl sm:text-4xl font-extrabold text-green-400">
-                {matches.filter((m) => m.status === "completed").length}
-              </div>
-            </div>
-            <div className="p-2 sm:p-3 bg-primary/10 rounded-lg border border-primary/20">
-              <div className="text-muted-foreground text-xs sm:text-sm">Live/Upcoming</div>
-              <div className="text-2xl sm:text-4xl font-extrabold text-orange-400">
-                {matches.filter((m) => m.status !== "completed").length}
-              </div>
-            </div>
-          </div>
-        </Card>
-
-        {/* Scoreboard */}
-        <Card className="lg:col-span-2 p-4 sm:p-6 bg-card border-primary/20 backdrop-blur">
+      {/* Point Table */}
+      <Card className="mb-8 p-4 sm:p-6 bg-card border-primary/20 backdrop-blur">
           <div className="flex items-center justify-between mb-3 sm:mb-4 flex-wrap gap-2">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground">🏆 Point Table (All Teams)</h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -477,8 +452,7 @@ const GroupDetail = () => {
               </div>
             )}
           </div>
-        </Card>
-      </div>
+      </Card>
 
       {/* Matches List */}
       <Card className="p-4 sm:p-6 bg-card border-border backdrop-blur">
@@ -607,6 +581,29 @@ const GroupDetail = () => {
               No matches found
             </div>
           )}
+        </div>
+      </Card>
+
+      {/* Statistics */}
+      <Card className="mt-4 mb-8 p-4 sm:mt-6 sm:p-6 bg-card border-primary/20 backdrop-blur">
+        <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-3 sm:mb-4">📊 Statistics</h2>
+        <div className="space-y-2 sm:space-y-3">
+          <div className="p-2 sm:p-3 bg-primary/10 rounded-lg border border-primary/20">
+            <div className="text-muted-foreground text-xs sm:text-sm">Total Group Sets</div>
+            <div className="text-2xl sm:text-4xl font-extrabold text-primary">{matches.length}</div>
+          </div>
+          <div className="p-2 sm:p-3 bg-primary/10 rounded-lg border border-primary/20">
+            <div className="text-muted-foreground text-xs sm:text-sm">Completed</div>
+            <div className="text-2xl sm:text-4xl font-extrabold text-green-400">
+              {matches.filter((m) => m.status === "completed").length}
+            </div>
+          </div>
+          <div className="p-2 sm:p-3 bg-primary/10 rounded-lg border border-primary/20">
+            <div className="text-muted-foreground text-xs sm:text-sm">Live/Upcoming</div>
+            <div className="text-2xl sm:text-4xl font-extrabold text-orange-400">
+              {matches.filter((m) => m.status !== "completed").length}
+            </div>
+          </div>
         </div>
       </Card>
 

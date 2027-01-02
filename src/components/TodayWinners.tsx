@@ -77,8 +77,13 @@ const TodayWinners = ({ matches = [] }: TodayWinnersProps) => {
         <div className="space-y-4">
           {Object.entries(grouped)
             .sort(([a], [b]) => a.localeCompare(b))
-            .map(([groupName, groupMatches]: [string, any[]]) => (
-              <div key={groupName} className="today-group p-4 bg-card/40 rounded-2xl cursor-pointer hover:bg-card/60 transition-all" onClick={() => handleGroupClick(groupName)}>
+            .map(([groupName, groupMatches]: [string, any[]], groupIndex) => (
+              <div
+                key={groupName}
+                className="today-group animate-fade-in p-4 bg-card/40 rounded-2xl cursor-pointer hover:bg-card/60 transition-all"
+                style={{ animationDelay: `${groupIndex * 100}ms` }}
+                onClick={() => handleGroupClick(groupName)}
+              >
                 <div className="flex items-center justify-between mb-3" onClick={(e) => e.stopPropagation()}>
                   <h4 className="text-lg font-semibold">
                     <span className="group-name-highlight" style={{ borderLeft: `4px solid ${getColorForTeam(groupName)}`, paddingLeft: 8 }}>{groupName}</span>
@@ -101,13 +106,16 @@ const TodayWinners = ({ matches = [] }: TodayWinnersProps) => {
 
                     return (
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {sortedMatches.map((m: any) => {
+                        {sortedMatches.map((m: any, matchIndex) => {
                           const groupColor = getColorForTeam(groupName);
                         return (
                           <div
                             key={m.id}
-                            className="today-match-card p-4 rounded-lg bg-card/30 hover:bg-card/60 transition-all border border-border/50 hover:border-border hover:shadow-md"
-                            style={{ borderLeft: `4px solid ${groupColor}` }}
+                            className="today-match-card animate-fade-in p-4 rounded-lg bg-card/30 hover:bg-card/60 transition-all border border-border/50 hover:border-border hover:shadow-md"
+                            style={{
+                              borderLeft: `4px solid ${groupColor}`,
+                              animationDelay: `${groupIndex * 100 + matchIndex * 80}ms`,
+                            }}
                           >
                             <div className="flex items-center justify-between">
                               <div>

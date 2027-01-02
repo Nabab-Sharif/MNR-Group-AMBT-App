@@ -226,19 +226,19 @@ export default function PlayerProfilePage() {
       </div>
 
       {/* Header - Full Width */}
-      <div className="bg-primary text-primary-foreground text-center py-3 sm:py-4 shadow-2xl relative z-10">
+      <div className="hidden bg-primary text-primary-foreground text-center py-3 sm:block sm:py-4 shadow-2xl relative z-10">
         <h1 className="font-bold text-base sm:text-lg md:text-xl lg:text-2xl tracking-wide">
           🏸 ANIS MEMORIAL BADMINTON TOURNAMENT 2026-2027 🏸
         </h1>
       </div>
 
       {/* Organized By Bar - Full Width */}
-      <div className="bg-secondary text-secondary-foreground text-center py-2 shadow-lg relative z-10">
+      <div className="hidden bg-secondary text-secondary-foreground text-center py-2 shadow-lg relative z-10 sm:block">
         <p className="text-xs md:text-sm sm:text-sm font-medium">✨ Organized by MNR Group ✨</p>
       </div>
 
       {/* Main Content Area - Flex Grow */}
-      <div className="flex-1 py-6">
+      <div className="flex-1 pt-2 pb-6 sm:py-6">
         <div className="w-full px-4 sm:px-6 lg:px-8 relative z-20">
           {/* Back Button */}
           <Button
@@ -263,19 +263,19 @@ export default function PlayerProfilePage() {
                     {player.photo ? (
                       <img src={player.photo} alt={player.name} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-primary-foreground text-6xl lg:text-7xl xl:text-8xl font-bold">{player.name.charAt(0).toUpperCase()}</span>
+                      <span className="text-primary-foreground text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-bold">{player.name.charAt(0).toUpperCase()}</span>
                     )}
                   </div>
                 </div>
 
                 {/* Name with Gradient */}
-                <h1 className="text-4xl md:text-5xl font-black bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent mb-3">
+                <h1 className="text-2xl sm:text-4xl md:text-5xl font-black bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent mb-3">
                   {player.name}
                 </h1>
 
                 {/* Department & Unit Info */}
                 {(player.department || player.unit) && (
-                  <div className="flex flex-wrap justify-center gap-4 text-muted-foreground text-sm">
+                  <div className="flex flex-wrap justify-center gap-4 text-muted-foreground text-xs sm:text-sm">
                     {player.department && (
                       <div className="flex items-center gap-2 bg-muted/60 px-4 py-2 rounded-full border border-border hover:border-primary/50 transition-all">
                         <Building2 className="h-5 w-5 text-primary" />
@@ -313,8 +313,8 @@ export default function PlayerProfilePage() {
                 <div className="flex justify-center mb-4">
                   <Target className="h-12 w-12 text-primary-foreground animate-bounce" />
                 </div>
-                <div className="text-5xl font-black text-primary-foreground mb-2">{player.total_score}</div>
-                <div className="text-primary-foreground/80 text-sm font-semibold">Total Points</div>
+                <div className="text-4xl sm:text-5xl font-black text-primary-foreground mb-2">{player.total_score}</div>
+                <div className="text-primary-foreground/80 text-xs sm:text-sm font-semibold">Total Points</div>
               </CardContent>
             </Card>
           </div>
@@ -335,8 +335,8 @@ export default function PlayerProfilePage() {
                 <div className="flex justify-center mb-4">
                   <Trophy className="h-12 w-12 text-secondary-foreground animate-bounce" style={{ animationDelay: '0.1s' }} />
                 </div>
-                <div className="text-5xl font-black text-secondary-foreground mb-2">{player.matches_won}</div>
-                <div className="text-secondary-foreground/80 text-sm font-semibold">Total Sets Won</div>
+                <div className="text-4xl sm:text-5xl font-black text-secondary-foreground mb-2">{player.matches_won}</div>
+                <div className="text-secondary-foreground/80 text-xs sm:text-sm font-semibold">Total Sets Won</div>
               </CardContent>
             </Card>
           </div>
@@ -357,8 +357,8 @@ export default function PlayerProfilePage() {
                 <div className="flex justify-center mb-4">
                   <TrendingUp className="h-12 w-12 text-destructive-foreground animate-bounce" style={{ animationDelay: '0.2s' }} />
                 </div>
-                <div className="text-5xl font-black text-destructive-foreground mb-2">{player.matches_lost}</div>
-                <div className="text-destructive-foreground/80 text-sm font-semibold">Total Sets Lost</div>
+                <div className="text-4xl sm:text-5xl font-black text-destructive-foreground mb-2">{player.matches_lost}</div>
+                <div className="text-destructive-foreground/80 text-xs sm:text-sm font-semibold">Total Sets Lost</div>
               </CardContent>
             </Card>
           </div>
@@ -379,8 +379,8 @@ export default function PlayerProfilePage() {
                 <div className="flex justify-center mb-4">
                   <Award className="h-12 w-12 text-accent-foreground animate-bounce" style={{ animationDelay: '0.3s' }} />
                 </div>
-                <div className="text-5xl font-black text-accent-foreground mb-2">{winRate}%</div>
-                <div className="text-accent-foreground/80 text-sm font-semibold">Win Rate</div>
+                <div className="text-4xl sm:text-5xl font-black text-accent-foreground mb-2">{winRate}%</div>
+                <div className="text-accent-foreground/80 text-xs sm:text-sm font-semibold">Win Rate</div>
               </CardContent>
             </Card>
           </div>

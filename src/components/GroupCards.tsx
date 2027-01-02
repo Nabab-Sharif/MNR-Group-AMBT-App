@@ -98,32 +98,32 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold">Tournament Groups</h2>
+        <h2 className="text-xl sm:text-3xl font-bold">Tournament Groups</h2>
       </div>
 
       {/* Filter buttons */}
       <div className="flex flex-wrap gap-3 items-center">
         <div className="flex gap-2 items-center">
-          <span className="text-sm font-medium text-muted-foreground">Date:</span>
+          <span className="text-xs sm:text-sm font-medium text-muted-foreground">Date:</span>
           <Button
             onClick={() => setFilterDate(filterDate === 'today' ? null : 'today')}
             variant={filterDate === 'today' ? 'default' : 'outline'}
             size="sm"
-            className="h-9"
+            className="h-8 text-xs sm:h-9 sm:text-sm"
           >
             Today
           </Button>
         </div>
 
         <div className="flex gap-2 items-center flex-wrap">
-          <span className="text-sm font-medium text-muted-foreground">Group:</span>
+          <span className="text-xs sm:text-sm font-medium text-muted-foreground">Group:</span>
           {uniqueGroupNames.map((groupName) => (
             <Button
               key={groupName}
               onClick={() => setFilterGroupName(filterGroupName === groupName ? null : groupName)}
               variant={filterGroupName === groupName ? 'default' : 'outline'}
               size="sm"
-              className="h-9"
+              className="h-8 text-xs sm:h-9 sm:text-sm"
             >
               {groupName}
             </Button>

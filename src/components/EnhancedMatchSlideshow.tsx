@@ -889,7 +889,7 @@ export const EnhancedMatchSlideshow = () => {
             : `lg:z-10 ${tone === 'cyan' ? 'lg:translate-x-[18%]' : ''}`
         }`}
       >
-        <div className={`relative mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-full border-[3px] bg-background/70 shadow-xl ${
+        <div className={`mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-full border-[3px] bg-background/70 shadow-xl ${
           tone === 'cyan'
             ? 'border-primary/80 shadow-primary/30'
             : 'border-secondary/80 shadow-secondary/30'
@@ -901,9 +901,9 @@ export const EnhancedMatchSlideshow = () => {
               <User className="h-10 w-10 text-muted-foreground sm:h-14 sm:w-14" />
             </div>
           )}
-          <div className="absolute inset-x-2 bottom-2 rounded-full bg-background/85 px-1 py-1 text-center text-[10px] font-bold text-foreground backdrop-blur-sm sm:text-xs">
-            <span className="block truncate">{name}</span>
-          </div>
+        </div>
+        <div className="mt-1 rounded-full bg-background/85 px-1 py-1 text-center text-[10px] font-bold text-foreground backdrop-blur-sm sm:text-xs lg:text-sm">
+          <span className="block truncate">{name}</span>
         </div>
       </div>
     );
@@ -932,7 +932,7 @@ export const EnhancedMatchSlideshow = () => {
         <div className={`truncate text-base font-black sm:text-xl lg:text-2xl ${
           team.tone === 'cyan' ? 'text-primary' : 'text-secondary'
         }`}>{team.name}</div>
-        <div className="mb-3 text-[10px] text-muted-foreground sm:text-xs">Team {teamNumber}</div>
+        <div className="mb-3 text-[10px] text-muted-foreground sm:text-xs lg:text-sm">Team {teamNumber}</div>
       </div>
     );
 
@@ -964,7 +964,7 @@ export const EnhancedMatchSlideshow = () => {
               <div className="mt-1 text-xl font-black italic leading-none text-primary drop-shadow-[0_3px_8px_hsl(var(--primary)/0.6)] sm:text-3xl md:text-4xl">
                 MATCH <span className="text-secondary">TODAY</span>
               </div>
-              <div className="mx-auto mt-3 flex max-w-xs items-center gap-3 text-[10px] font-bold tracking-[0.35em] text-foreground/80 sm:text-xs">
+              <div className="mx-auto mt-3 flex max-w-xs items-center gap-3 text-[10px] font-bold tracking-[0.35em] text-foreground/80 sm:text-xs lg:text-sm">
                 <span className="h-px flex-1 bg-border" />
                 GROUP STAGE
                 <span className="h-px flex-1 bg-border" />
@@ -1003,8 +1003,8 @@ export const EnhancedMatchSlideshow = () => {
                 }`}>
                   <Icon className="h-5 w-5 shrink-0 text-primary sm:h-7 sm:w-7" />
                   <div className="min-w-0">
-                    <div className="text-[9px] font-bold tracking-wide text-secondary sm:text-[10px]">{label}</div>
-                    <div className="truncate text-[10px] font-bold text-foreground sm:text-xs">{value}</div>
+                    <div className="text-[9px] font-bold tracking-wide text-secondary sm:text-[10px] lg:text-xs">{label}</div>
+                    <div className="truncate text-[10px] font-bold text-foreground sm:text-xs lg:text-sm">{value}</div>
                   </div>
                 </div>
               ))}
