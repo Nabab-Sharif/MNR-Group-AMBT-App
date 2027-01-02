@@ -148,7 +148,7 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_70%,rgba(255,69,0,0.15)_0%,transparent_50%)] animate-pulse-glow" style={{ animationDelay: '0.5s' }} />
       
       {/* Fireworks */}
-      <Fireworks />
+      <Fireworks additionalBursts />
 
       {/* Confetti */}
       <Confetti />

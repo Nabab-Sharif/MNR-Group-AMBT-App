@@ -33,6 +33,7 @@ export const WelcomeMessage = ({ match, onClose }: WelcomeMessageProps) => {
         rightColor="#fb923c"
         welcomeColor="#ec4899"
         bestLuckColor="#fbbf24"
+        additionalBursts
       />
 
       {/* Close Button */}

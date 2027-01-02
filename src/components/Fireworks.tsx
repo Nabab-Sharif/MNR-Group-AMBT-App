@@ -4,6 +4,7 @@ interface FireworksProps {
   rightColor?: string;
   welcomeColor?: string;
   bestLuckColor?: string;
+  additionalBursts?: boolean;
 }
 
 export const Fireworks = ({
@@ -12,14 +13,23 @@ export const Fireworks = ({
   rightColor,
   welcomeColor = "#ec4899",
   bestLuckColor = "#fbbf24",
+  additionalBursts = false,
 }: FireworksProps) => {
   const bursts = [
-    { id: "top-left", delay: "0s", color: leftColor ?? "#FF4D6D" },
-    { id: "top-right", delay: "0s", color: rightColor ?? "#45B7D1" },
-    { id: "bottom-left", delay: "0s", color: leftColor ?? "#A3E635" },
-    { id: "bottom-right", delay: "0s", color: rightColor ?? "#FFD700" },
-    { id: "welcome", delay: "0s", color: welcomeColor },
-    { id: "best-luck", delay: "0s", color: bestLuckColor },
+    { id: "top-left", direction: "top-left", delay: "0s", color: leftColor ?? "#FF4D6D" },
+    { id: "top-right", direction: "top-right", delay: "0s", color: rightColor ?? "#45B7D1" },
+    { id: "bottom-left", direction: "bottom-left", delay: "0s", color: leftColor ?? "#A3E635" },
+    { id: "bottom-right", direction: "bottom-right", delay: "0s", color: rightColor ?? "#FFD700" },
+    { id: "welcome", direction: "welcome", delay: "0s", color: welcomeColor },
+    { id: "best-luck", direction: "best-luck", delay: "0s", color: bestLuckColor },
+    ...(additionalBursts
+      ? [
+          { id: "top-left-extra", direction: "top-left", delay: "1.5s", color: "#FFD166" },
+          { id: "top-right-extra", direction: "top-right", delay: "1.5s", color: "#FF6B6B" },
+          { id: "bottom-left-extra", direction: "bottom-left", delay: "1.5s", color: "#4ECDC4" },
+          { id: "bottom-right-extra", direction: "bottom-right", delay: "1.5s", color: "#DDA0DD" },
+        ]
+      : []),
   ];
 
   return (
@@ -27,11 +37,11 @@ export const Fireworks = ({
       {bursts.map((burst) => (
         <div
           key={burst.id}
-          className={`firework-launch firework-launch-${burst.id}`}
+          className={`firework-launch firework-launch-${burst.direction}`}
           style={{ animationDelay: burst.delay }}
         >
           <span
-            className={`firework-rocket firework-rocket-${burst.id}`}
+            className={`firework-rocket firework-rocket-${burst.direction}`}
             style={{ animationDelay: burst.delay, color: burst.color }}
           />
           <svg
