@@ -224,12 +224,12 @@ const Home = () => {
     <div className="min-h-screen flex flex-col bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40 w-full">
-        <div className="w-full px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <img src="/mnr-group-logo.png" alt="MNR Group" className="h-auto w-[92px] sm:w-[119px] shrink-0 object-contain" />
-            <div>
-              <h1 className="text-2xl font-bold">Anis Memorial Badminton Tournament</h1>
-              <p className="text-sm text-muted-foreground">2026-2027 • Organized by MNR Group</p>
+        <div className="w-full px-2 py-2 sm:px-4 sm:py-4 flex items-center justify-between">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <img src="/mnr-group-logo.png" alt="MNR Group" className="h-auto w-16 sm:w-[119px] shrink-0 object-contain" />
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-2xl font-bold leading-tight">Anis Memorial Badminton Tournament</h1>
+              <p className="text-[10px] sm:text-sm text-muted-foreground">2026-2027 • Organized by MNR Group</p>
             </div>
           </div>
           <ThemeSelector />
