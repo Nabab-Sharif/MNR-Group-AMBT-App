@@ -39,6 +39,9 @@ interface Match {
   status: string;
 }
 
+const isTodaySlideFilter = (filter: string) =>
+  filter === 'today' || (filter.startsWith('today-') && !filter.includes('winners'));
+
 export const EnhancedMatchSlideshow = () => {
   const [slides, setSlides] = useState<Match[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -143,7 +146,7 @@ export const EnhancedMatchSlideshow = () => {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch today's all groups (for Today filter)
+  // Fetch groups that still have a match to show in the Today filter
   useEffect(() => {
     const fetchTodayAllGroups = async () => {
       try {
@@ -156,7 +159,7 @@ export const EnhancedMatchSlideshow = () => {
           .from('matches')
           .select('group_name')
           .eq('date', today)
-          .in('status', ['upcoming', 'live', 'completed']);
+          .in('status', ['upcoming', 'live']);
 
         if (error) {
           console.error("Could not refresh today's groups.", error);
@@ -211,12 +214,11 @@ export const EnhancedMatchSlideshow = () => {
         const hasUpcoming = upcoming.length > 0;
         const hasCompleted = completed.length > 0;
         const hasCompletedWinner = completed.some((match) => Boolean(match.winner));
-        const hasAnyToday = hasUpcoming || hasCompleted;
-
-        setTodayDataExists(hasAnyToday);
+        setTodayDataExists(hasUpcoming);
         setTodayUpcomingData(upcoming);
 
         const activeFilter = slideFilterRef.current;
+        const isTodayFilter = isTodaySlideFilter(activeFilter);
         const isCustomGroupFilter = activeFilter.startsWith('winners-') && activeFilter !== 'winners-all';
         if (isCustomGroupFilter) return;
 
@@ -231,11 +233,11 @@ export const EnhancedMatchSlideshow = () => {
             setWinnerDate(null);
             setCurrentIndex(0);
           }
-        } else if (hasCompleted) {
-          setSlideFilter('winners');
-          setWinnerDate(today);
+        } else if (hasCompleted && isTodayFilter) {
+          setSlideFilter('winners-all');
+          setWinnerDate(null);
           setCurrentIndex(0);
-        } else if (activeFilter === 'today' || activeFilter.startsWith('today-')) {
+        } else if (isTodayFilter) {
           setSlideFilter('winners');
           setWinnerDate(yesterday);
           setCurrentIndex(0);
@@ -301,11 +303,16 @@ export const EnhancedMatchSlideshow = () => {
       yesterdayDate.setDate(yesterdayDate.getDate() - 1);
       const yesterday = getLocalDateKey(yesterdayDate);
       const cacheKey = `slideshow:${today}:${slideFilter}:${winnerDate || "auto"}`;
+      const isTodayFilter = isTodaySlideFilter(slideFilter);
 
       if (!cachedSlideKeysRef.current.has(cacheKey)) {
         cachedSlideKeysRef.current.add(cacheKey);
         const cachedSlides = await readOfflineCache<Match[]>(cacheKey);
-        if (cachedSlides) setSlides(cachedSlides);
+        if (cachedSlides) {
+          setSlides(isTodayFilter
+            ? cachedSlides.filter((match) => match.status === 'upcoming' || match.status === 'live')
+            : cachedSlides);
+        }
       }
 
       // Fetch all available groups from all matches
@@ -334,12 +341,12 @@ export const EnhancedMatchSlideshow = () => {
 
       // Handle today filters
       if (slideFilter === 'today') {
-        // Show all today's matches (upcoming, live, or completed)
-        query = query.in("status", ["upcoming", "live", "completed"]).eq("date", today);
+        // Completed sets are shown in Winners, not in the Today schedule.
+        query = query.in("status", ["upcoming", "live"]).eq("date", today);
       } else if (slideFilter.startsWith('today-') && !slideFilter.includes('winners')) {
         // Handle dynamic 'today-[GroupName]' filters like 'today-B>A'
         const groupName = slideFilter.replace('today-', '');
-        query = query.in("status", ["upcoming", "live", "completed"]).eq("date", today).eq("group_name", groupName);
+        query = query.in("status", ["upcoming", "live"]).eq("date", today).eq("group_name", groupName);
       } else if (slideFilter === 'winners-all') {
         // Show completed winning matches across all dates.
         query = query
@@ -545,36 +552,22 @@ export const EnhancedMatchSlideshow = () => {
             yesterdayDate.setDate(yesterdayDate.getDate() - 1);
             const yesterday = getLocalDateKey(yesterdayDate);
 
-            // If the realtime payload indicates an inserted/updated completed match for today,
-            // force showing today's winners (this replaces previous-day winners)
-            const evt = payload?.eventType || payload?.event || payload?.type;
-            const newRec = payload?.new || payload?.record || payload?.payload?.new || payload?.payload || payload;
-                if ((evt === 'INSERT' || evt === 'UPDATE' || payload?.action === 'INSERT' || payload?.action === 'UPDATE')
-                    && newRec) {
-                  // If a completed match for today is inserted/updated, switch to "All Winners" if not already
-                  if (newRec.status === 'completed' && newRec.date === today) {
-                    if (slideFilterRef.current !== 'winners-all') {
-                      setSlideFilter('winners-all');
-                      setWinnerDate(null);
-                      setCurrentIndex(0);
-                    } else {
-                      // If on winners-all, just trigger refresh
-                      setRefreshTrigger((prev) => prev + 1);
-                    }
-                  }
-                  // fetchSlides will run below and replace previous slides
-                }
-
             // Re-evaluate today's matches to decide which filter to show
             const { data: todayMatches } = await supabase
               .from('matches')
-              .select('id,status,winner')
+              .select('id,status,winner,group_name')
               .eq('date', today);
 
             if (todayMatches && todayMatches.length > 0) {
-              const hasNonCompleted = todayMatches.some((m: any) => m.status !== 'completed');
+              const activeTodayMatches = todayMatches.filter((m: any) => m.status === 'upcoming' || m.status === 'live');
+              const hasNonCompleted = activeTodayMatches.length > 0;
               const hasCompleted = todayMatches.some((m: any) => m.status === 'completed');
               const hasCompletedWinner = todayMatches.some((m: any) => m.status === 'completed' && Boolean(m.winner));
+
+              setTodayDataExists(hasNonCompleted);
+              setTodayAllGroups(
+                Array.from(new Set(activeTodayMatches.map((m: any) => m.group_name).filter(Boolean))).sort()
+              );
 
               if (hasNonCompleted) {
                 const activeFilter = slideFilterRef.current;
@@ -595,10 +588,12 @@ export const EnhancedMatchSlideshow = () => {
                 if (slideFilterRef.current !== 'winners-all') {
                   setSlideFilter('winners-all');
                   setWinnerDate(null);
-                  setCurrentIndex(0);
                 }
+                setCurrentIndex(0);
               }
             } else {
+              setTodayDataExists(false);
+              setTodayAllGroups([]);
               // No matches today -> show yesterday's winners by default
               if (slideFilterRef.current === 'today' || slideFilterRef.current.startsWith('today-')) {
                 setSlideFilter('winners');
@@ -1095,13 +1090,29 @@ export const EnhancedMatchSlideshow = () => {
       };
 
       return (
-        <section style={teamSurfaceStyle} className="min-w-0 rounded-xl p-2.5 text-foreground shadow-xl sm:p-3">
-          <header className="rounded-lg border border-border/60 bg-background/25 px-2 py-2 text-center">
-            <h2 className="truncate text-base font-black text-foreground sm:text-lg">{team.name}</h2>
-            <p className="truncate text-xs text-foreground/80">{team.leader || team.name} (Leader)</p>
+        <section
+          style={teamSurfaceStyle}
+          className={`min-w-0 rounded-xl p-2.5 text-foreground shadow-xl sm:p-3 ${
+            team.winner ? 'ring-2 ring-emerald-400 shadow-emerald-500/30' : ''
+          }`}
+        >
+          <header className={`rounded-lg border px-2 py-2 text-center ${
+            team.winner
+              ? 'border-emerald-400/70 bg-emerald-500/15'
+              : 'border-border/60 bg-background/25'
+          }`}>
+            <div className="flex items-center justify-center gap-2">
+              <h2 className="truncate text-lg font-black text-foreground sm:text-xl">{team.name}</h2>
+              {team.winner && (
+                <span className="shrink-0 rounded-full bg-emerald-500 px-3 py-1 text-sm font-black tracking-wider text-white shadow-sm sm:text-base">
+                  WIN
+                </span>
+              )}
+            </div>
+            <p className="truncate text-sm text-foreground/80">{team.leader || team.name} (Leader)</p>
           </header>
 
-          <div className="mt-2 flex min-h-8 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg border border-border/40 bg-background/20 px-2 py-1.5 text-[10px] text-foreground sm:text-xs">
+          <div className="mt-2 flex min-h-8 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg border border-border/40 bg-background/20 px-2 py-1.5 text-xs text-foreground sm:text-sm">
             {teamNumber === 1 ? (
               <>
                 <span>📅 {currentSlide.date}</span>
@@ -1126,25 +1137,25 @@ export const EnhancedMatchSlideshow = () => {
 
               return (
                 <article key={`${player.name}-${index}`} className={`min-w-0 rounded-xl border p-2 text-center shadow-sm sm:p-2.5 ${playerCardClass}`}>
-                  <div className={`mx-auto flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] shadow-md sm:h-16 sm:w-16 xl:h-[88px] xl:w-[88px] ${playerCircleClass}`}>
+                  <div className={`mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border-[3px] shadow-md sm:h-20 sm:w-20 xl:h-28 xl:w-28 ${playerCircleClass}`}>
                     {player.photo ? (
                       <img src={player.photo} alt={player.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
                       <User className="h-6 w-6 sm:h-8 sm:w-8" />
                     )}
                   </div>
-                  <h3 className="mt-1 truncate text-xs font-black text-foreground sm:text-sm">{player.name}</h3>
-                  <p className="truncate text-[9px] text-foreground/80 sm:text-[10px]">
+                  <h3 className="mt-1 truncate text-sm font-black text-foreground sm:text-base">{player.name}</h3>
+                  <p className="truncate text-xs text-foreground/80 sm:text-sm">
                     {index === 0 ? '1st' : '2nd'} Men Perf: {performance}%
                   </p>
                   <div className="mt-2 grid grid-cols-8 justify-items-center gap-0.5 xl:gap-1">
                     {scores.map((score, scoreIndex) => (
-                      <span key={scoreIndex} className={`flex h-4 w-4 items-center justify-center rounded-full border text-[8px] font-bold sm:h-5 sm:w-5 sm:text-[9px] xl:h-6 xl:w-6 xl:text-[10px] ${scoreCircleClass}`}>
+                      <span key={scoreIndex} className={`flex h-4 w-4 items-center justify-center rounded-full border text-[10px] font-bold sm:h-5 sm:w-5 sm:text-[11px] xl:h-6 xl:w-6 xl:text-xs ${scoreCircleClass}`}>
                         {score}
                       </span>
                     ))}
                   </div>
-                  <div className={`mx-auto mt-2 w-fit rounded-full px-2.5 py-1 text-[10px] font-black shadow sm:text-xs ${
+                  <div className={`mx-auto mt-2 w-fit rounded-full px-2.5 py-1 text-xs font-black shadow sm:text-sm ${
                     isPrimaryTeam ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
                   }`}>
                     Score: {playerTotal}
@@ -1157,10 +1168,10 @@ export const EnhancedMatchSlideshow = () => {
           <div className={`mt-3 rounded-lg px-3 py-1.5 text-center ${
             isPrimaryTeam ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
           }`}>
-            <span className="block text-[9px] font-bold">Total</span>
-            <span className="text-base font-black">{team.score}</span>
+            <span className="block text-sm font-bold sm:text-base">Total</span>
+            <span className="text-2xl font-black sm:text-3xl">{team.score}</span>
           </div>
-          <div className="mt-1.5 rounded-lg border border-border/40 bg-background/25 px-3 py-1 text-center text-[10px] font-semibold text-foreground">
+          <div className="mt-1.5 rounded-lg border border-border/40 bg-background/25 px-3 py-1.5 text-center text-sm font-bold text-foreground sm:text-base">
             Result: {team.winner ? 'Winner' : currentSlide.winner ? 'Lost' : 'Completed'}
           </div>
         </section>
@@ -1182,18 +1193,18 @@ export const EnhancedMatchSlideshow = () => {
             {renderWinnerTeam(winnerTeams[0], 1)}
             <div className="flex flex-col items-center justify-center gap-2 py-1 lg:py-0">
               {currentSlide.setLabel && (
-                <span className="rounded-full border border-primary/50 bg-primary/15 px-3 py-1 text-[10px] font-black tracking-wide text-foreground sm:text-xs lg:text-sm">
+                <span className="rounded-full border border-primary/50 bg-primary/15 px-3 py-1 text-xs font-black tracking-wide text-foreground sm:text-sm lg:text-base">
                   {currentSlide.setLabel}
                 </span>
               )}
               <div className="flex items-center justify-center gap-2">
-                <div className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-primary px-2 text-2xl font-black text-primary-foreground shadow-lg sm:h-14 sm:min-w-14 sm:text-3xl">
+                <div className="flex h-14 min-w-14 items-center justify-center rounded-lg bg-primary px-2 text-3xl font-black text-primary-foreground shadow-lg sm:h-16 sm:min-w-16 sm:text-4xl">
                   {currentSlide.team1_score || 0}
                 </div>
-                <span className="rounded-full bg-accent px-2 py-1 text-[10px] font-black text-accent-foreground sm:text-xs">
+                <span className="rounded-full bg-accent px-2 py-1 text-sm font-black text-accent-foreground sm:text-base">
                   VS
                 </span>
-                <div className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-secondary px-2 text-2xl font-black text-secondary-foreground shadow-lg sm:h-14 sm:min-w-14 sm:text-3xl">
+                <div className="flex h-14 min-w-14 items-center justify-center rounded-lg bg-secondary px-2 text-3xl font-black text-secondary-foreground shadow-lg sm:h-16 sm:min-w-16 sm:text-4xl">
                   {currentSlide.team2_score || 0}
                 </div>
               </div>

@@ -26,14 +26,18 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
   const [team1Player2Scores, setTeam1Player2Scores] = useState<number[]>(Array(16).fill(0));
   const [team2Player1Scores, setTeam2Player1Scores] = useState<number[]>(Array(16).fill(0));
   const [team2Player2Scores, setTeam2Player2Scores] = useState<number[]>(Array(16).fill(0));
+  const scoreStateRef = useRef({
+    team1Player1: Array(16).fill(0) as number[],
+    team1Player2: Array(16).fill(0) as number[],
+    team2Player1: Array(16).fill(0) as number[],
+    team2Player2: Array(16).fill(0) as number[],
+  });
+  const pendingScoreWrites = useRef(0);
+  const scoreSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const [setLabel, setSetLabel] = useState<string | undefined>(match.setLabel);
   const [winner, setWinner] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [flashTeam1, setFlashTeam1] = useState(false);
-  const [flashTeam2, setFlashTeam2] = useState(false);
   const scoreboardRef = useRef<HTMLDivElement>(null);
-
-  const flashTimeouts = useRef<{ [k: string]: number | null }>({ t1: null, t2: null });
 
   useEffect(() => {
     let cancelled = false;
@@ -67,13 +71,6 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
     };
   }, [match.id, match.setLabel, match.date, match.group_name, match.team1_name, match.team2_name]);
 
-  useEffect(() => {
-    return () => {
-      if (flashTimeouts.current.t1) window.clearTimeout(flashTimeouts.current.t1 as any);
-      if (flashTimeouts.current.t2) window.clearTimeout(flashTimeouts.current.t2 as any);
-    };
-  }, []);
-  
   const team1Player1Total = team1Player1Scores.reduce((a, b) => a + b, 0);
   const team1Player2Total = team1Player2Scores.reduce((a, b) => a + b, 0);
   const team2Player1Total = team2Player1Scores.reduce((a, b) => a + b, 0);
@@ -106,10 +103,17 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
             return Array(16).fill(0);
           };
           
-          setTeam1Player1Scores(ensureArray(data.team1_player1_scores));
-          setTeam1Player2Scores(ensureArray(data.team1_player2_scores));
-          setTeam2Player1Scores(ensureArray(data.team2_player1_scores));
-          setTeam2Player2Scores(ensureArray(data.team2_player2_scores));
+          const scores = {
+            team1Player1: ensureArray(data.team1_player1_scores),
+            team1Player2: ensureArray(data.team1_player2_scores),
+            team2Player1: ensureArray(data.team2_player1_scores),
+            team2Player2: ensureArray(data.team2_player2_scores),
+          };
+          scoreStateRef.current = scores;
+          setTeam1Player1Scores(scores.team1Player1);
+          setTeam1Player2Scores(scores.team1Player2);
+          setTeam2Player1Scores(scores.team2Player1);
+          setTeam2Player2Scores(scores.team2Player2);
           if (data.winner) setWinner(data.winner);
         }
       } catch (err) {
@@ -132,17 +136,25 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
         (payload) => {
           const data = payload.new as any;
           if (data) {
-            if (data.team1_player1_scores && Array.isArray(data.team1_player1_scores)) {
-              setTeam1Player1Scores(data.team1_player1_scores);
-            }
-            if (data.team1_player2_scores && Array.isArray(data.team1_player2_scores)) {
-              setTeam1Player2Scores(data.team1_player2_scores);
-            }
-            if (data.team2_player1_scores && Array.isArray(data.team2_player1_scores)) {
-              setTeam2Player1Scores(data.team2_player1_scores);
-            }
-            if (data.team2_player2_scores && Array.isArray(data.team2_player2_scores)) {
-              setTeam2Player2Scores(data.team2_player2_scores);
+            if (pendingScoreWrites.current === 0) {
+              const scores = { ...scoreStateRef.current };
+              if (data.team1_player1_scores && Array.isArray(data.team1_player1_scores)) {
+                scores.team1Player1 = data.team1_player1_scores;
+                setTeam1Player1Scores(scores.team1Player1);
+              }
+              if (data.team1_player2_scores && Array.isArray(data.team1_player2_scores)) {
+                scores.team1Player2 = data.team1_player2_scores;
+                setTeam1Player2Scores(scores.team1Player2);
+              }
+              if (data.team2_player1_scores && Array.isArray(data.team2_player1_scores)) {
+                scores.team2Player1 = data.team2_player1_scores;
+                setTeam2Player1Scores(scores.team2Player1);
+              }
+              if (data.team2_player2_scores && Array.isArray(data.team2_player2_scores)) {
+                scores.team2Player2 = data.team2_player2_scores;
+                setTeam2Player2Scores(scores.team2Player2);
+              }
+              scoreStateRef.current = scores;
             }
             if (data.winner) setWinner(data.winner);
           }
@@ -159,10 +171,10 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
     if (!isAdmin) return;
     
     let newScores;
-    let updatedTeam1Player1 = [...team1Player1Scores];
-    let updatedTeam1Player2 = [...team1Player2Scores];
-    let updatedTeam2Player1 = [...team2Player1Scores];
-    let updatedTeam2Player2 = [...team2Player2Scores];
+    let updatedTeam1Player1 = [...scoreStateRef.current.team1Player1];
+    let updatedTeam1Player2 = [...scoreStateRef.current.team1Player2];
+    let updatedTeam2Player1 = [...scoreStateRef.current.team2Player1];
+    let updatedTeam2Player2 = [...scoreStateRef.current.team2Player2];
     let isScoreAdded = false; // Track if score is being added (plus) or removed (minus)
     
     if (team === 1 && player === 1) {
@@ -171,45 +183,32 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
       newScores[index] = newScores[index] === 0 ? 1 : 0;
       updatedTeam1Player1 = newScores;
       setTeam1Player1Scores(newScores);
-      if (isScoreAdded) {
-        setFlashTeam1(true);
-        if (flashTimeouts.current.t1) window.clearTimeout(flashTimeouts.current.t1 as any);
-        flashTimeouts.current.t1 = window.setTimeout(() => setFlashTeam1(false), 800);
-      }
     } else if (team === 1 && player === 2) {
       newScores = [...team1Player2Scores];
       isScoreAdded = newScores[index] === 0;
       newScores[index] = newScores[index] === 0 ? 1 : 0;
       updatedTeam1Player2 = newScores;
       setTeam1Player2Scores(newScores);
-      if (isScoreAdded) {
-        setFlashTeam1(true);
-        if (flashTimeouts.current.t1) window.clearTimeout(flashTimeouts.current.t1 as any);
-        flashTimeouts.current.t1 = window.setTimeout(() => setFlashTeam1(false), 800);
-      }
     } else if (team === 2 && player === 1) {
       newScores = [...team2Player1Scores];
       isScoreAdded = newScores[index] === 0;
       newScores[index] = newScores[index] === 0 ? 1 : 0;
       updatedTeam2Player1 = newScores;
       setTeam2Player1Scores(newScores);
-      if (isScoreAdded) {
-        setFlashTeam2(true);
-        if (flashTimeouts.current.t2) window.clearTimeout(flashTimeouts.current.t2 as any);
-        flashTimeouts.current.t2 = window.setTimeout(() => setFlashTeam2(false), 800);
-      }
     } else {
       newScores = [...team2Player2Scores];
       isScoreAdded = newScores[index] === 0;
       newScores[index] = newScores[index] === 0 ? 1 : 0;
       updatedTeam2Player2 = newScores;
       setTeam2Player2Scores(newScores);
-      if (isScoreAdded) {
-        setFlashTeam2(true);
-        if (flashTimeouts.current.t2) window.clearTimeout(flashTimeouts.current.t2 as any);
-        flashTimeouts.current.t2 = window.setTimeout(() => setFlashTeam2(false), 800);
-      }
     }
+
+    scoreStateRef.current = {
+      team1Player1: updatedTeam1Player1,
+      team1Player2: updatedTeam1Player2,
+      team2Player1: updatedTeam2Player1,
+      team2Player2: updatedTeam2Player2,
+    };
     
     const team1NewTotal = updatedTeam1Player1.reduce((a, b) => a + b, 0) + updatedTeam1Player2.reduce((a, b) => a + b, 0);
     const team2NewTotal = updatedTeam2Player1.reduce((a, b) => a + b, 0) + updatedTeam2Player2.reduce((a, b) => a + b, 0);
@@ -244,31 +243,41 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
       playScoreSound(teamName, playerName, teamTotalScore, team, playerTotalScore);
     }
     
-    try {
-      const { error } = await supabase
-        .from('matches')
-        .update({
-          team1_score: team1NewTotal,
-          team2_score: team2NewTotal,
-          team1_player1_score: updatedTeam1Player1.reduce((a, b) => a + b, 0),
-          team1_player2_score: updatedTeam1Player2.reduce((a, b) => a + b, 0),
-          team2_player1_score: updatedTeam2Player1.reduce((a, b) => a + b, 0),
-          team2_player2_score: updatedTeam2Player2.reduce((a, b) => a + b, 0),
-          team1_player1_scores: updatedTeam1Player1,
-          team1_player2_scores: updatedTeam1Player2,
-          team2_player1_scores: updatedTeam2Player1,
-          team2_player2_scores: updatedTeam2Player2,
-        })
-        .eq('id', match.id);
+    let saveFailed = false;
+    pendingScoreWrites.current += 1;
+    const savePromise = scoreSaveQueue.current.then(async () => {
+      try {
+        const { error } = await supabase
+          .from('matches')
+          .update({
+            team1_score: team1NewTotal,
+            team2_score: team2NewTotal,
+            team1_player1_score: team1Player1Total,
+            team1_player2_score: team1Player2Total,
+            team2_player1_score: team2Player1Total,
+            team2_player2_score: team2Player2Total,
+            team1_player1_scores: updatedTeam1Player1,
+            team1_player2_scores: updatedTeam1Player2,
+            team2_player1_scores: updatedTeam2Player1,
+            team2_player2_scores: updatedTeam2Player2,
+          })
+          .eq('id', match.id);
 
-      if (error) {
-        console.error('Error updating scores:', error);
+        if (error) {
+          console.error('Error updating scores:', error);
+          toast.error("Failed to save scores");
+          saveFailed = true;
+        }
+      } catch (err) {
+        console.error('Unexpected error updating scores:', err);
         toast.error("Failed to save scores");
-        return;
+        saveFailed = true;
       }
-    } catch (err) {
-      console.error('Unexpected error updating scores:', err);
-      toast.error("Failed to save scores");
+    });
+    scoreSaveQueue.current = savePromise;
+    await savePromise;
+    pendingScoreWrites.current -= 1;
+    if (saveFailed) {
       return;
     }
     
@@ -437,9 +446,9 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
               key={index}
               onClick={() => toggleScore(team, player, index)}
               disabled={!isAdmin}
-              className={`w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 rounded-full text-[10px] sm:text-xs font-bold transition-all flex items-center justify-center border-2 ${
+              className={`w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 rounded-full text-[10px] sm:text-xs font-bold flex items-center justify-center border-2 ${
                 score === 1 ? activeClasses : baseClasses
-              } ${isAdmin ? 'cursor-pointer hover:scale-105 active:scale-95' : 'cursor-default'}`}
+              } ${isAdmin ? 'cursor-pointer' : 'cursor-default'}`}
             >
               {score}
             </button>
@@ -451,9 +460,9 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
               key={index + 8}
               onClick={() => toggleScore(team, player, index + 8)}
               disabled={!isAdmin}
-              className={`w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 rounded-full text-[10px] sm:text-xs font-bold transition-all flex items-center justify-center border-2 ${
+              className={`w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 rounded-full text-[10px] sm:text-xs font-bold flex items-center justify-center border-2 ${
                 score === 1 ? activeClasses : baseClasses
-              } ${isAdmin ? 'cursor-pointer hover:scale-105 active:scale-95' : 'cursor-default'}`}
+              } ${isAdmin ? 'cursor-pointer' : 'cursor-default'}`}
             >
               {score}
             </button>
@@ -563,7 +572,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
         <div className="p-2 sm:p-3 md:p-4" data-scoreboard>
           <div className="flex flex-col lg:flex-row gap-2 sm:gap-3 md:gap-4">
             {/* Team 1 Section */}
-            <div style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.35), hsl(var(--card)) 60%, hsl(var(--primary) / 0.2))' }} className={`flex-1 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl ${flashTeam1 ? 'ring-4 ring-primary/40 shadow-lg scale-[1.01]' : ''}`}>
+            <div style={{ background: 'linear-gradient(135deg, hsl(var(--primary) / 0.35), hsl(var(--card)) 60%, hsl(var(--primary) / 0.2))' }} className="flex-1 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl">
               {/* Team Header */}
               <div className="bg-background/25 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mb-2 sm:mb-3 text-center border border-border/50">
                 <h3 className="text-foreground font-bold text-sm sm:text-base md:text-lg">{match.team1_name}</h3>
@@ -610,7 +619,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
               </div>
               
               {/* Total Bar */}
-              <div className={`bg-primary text-primary-foreground font-bold text-2xl sm:text-3xl md:text-5xl lg:text-5xl px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg ${flashTeam1 ? 'scale-105 transition-transform duration-300' : ''}`}>
+              <div className="bg-primary text-primary-foreground font-bold text-2xl sm:text-3xl md:text-5xl lg:text-5xl px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg">
                 <div className="text-primary-foreground/80 text-[10px] sm:text-xs font-medium">Total</div>
                 <div className="font-bold text-lg sm:text-xl">{team1Total}</div>
               </div>
@@ -638,17 +647,17 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
                   </span>
                 )}
                 <div className="flex items-center gap-3 sm:gap-4">
-                  <div className={`bg-primary text-primary-foreground font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg ${flashTeam1 ? 'scale-110 transition-transform duration-300' : ''}`}>{team1Total}</div>
+                  <div className="bg-primary text-primary-foreground font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg">{team1Total}</div>
                   <div className="bg-accent text-accent-foreground font-bold text-sm sm:text-base md:text-lg px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg shadow-lg">
                     VS
                   </div>
-                  <div className={`bg-secondary text-secondary-foreground font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg ${flashTeam2 ? 'scale-110 transition-transform duration-300' : ''}`}>{team2Total}</div>
+                  <div className="bg-secondary text-secondary-foreground font-bold text-2xl sm:text-3xl md:text-4xl lg:text-5xl px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-lg">{team2Total}</div>
                 </div>
               </div>
             </div>
 
             {/* Team 2 Section */}
-            <div style={{ background: 'linear-gradient(135deg, hsl(var(--secondary) / 0.35), hsl(var(--card)) 60%, hsl(var(--secondary) / 0.2))' }} className={`flex-1 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl ${flashTeam2 ? 'ring-4 ring-secondary/40 shadow-lg scale-[1.01]' : ''}`}>
+            <div style={{ background: 'linear-gradient(135deg, hsl(var(--secondary) / 0.35), hsl(var(--card)) 60%, hsl(var(--secondary) / 0.2))' }} className="flex-1 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4 shadow-xl">
               {/* Team Header */}
               <div className="bg-background/25 rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mb-2 sm:mb-3 text-center border border-border/50">
                 <h3 className="text-foreground font-bold text-sm sm:text-base md:text-lg">{match.team2_name}</h3>
@@ -691,7 +700,7 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
               </div>
               
               {/* Total Bar */}
-              <div className={`bg-secondary text-secondary-foreground rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg ${flashTeam2 ? 'scale-105 transition-transform duration-300' : ''}`}>
+              <div className="bg-secondary text-secondary-foreground rounded-lg px-2 sm:px-3 py-1.5 sm:py-2 mt-2 sm:mt-3 text-center shadow-lg">
                 <div className="text-secondary-foreground/80 text-[10px] sm:text-xs font-medium">Total</div>
                 <div className="font-bold text-lg sm:text-xl">{team2Total}</div>
               </div>
@@ -866,11 +875,11 @@ export const LiveScoreboard = ({ match, isAdmin = false, onFullscreen, onWin, on
                           </span>
                         )}
                         <div className="flex items-center gap-4 sm:gap-5">
-                          <div className={`bg-primary text-primary-foreground font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg ${flashTeam1 ? 'scale-110 transition-transform duration-300' : ''}`}>{team1Total}</div>
+                          <div className="bg-primary text-primary-foreground font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg">{team1Total}</div>
                           <div className="bg-accent text-accent-foreground font-bold text-lg sm:text-xl md:text-2xl px-4 sm:px-6 py-2 rounded-lg shadow-lg">
                             VS
                           </div>
-                          <div className={`bg-secondary text-secondary-foreground font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg ${flashTeam2 ? 'scale-110 transition-transform duration-300' : ''}`}>{team2Total}</div>
+                          <div className="bg-secondary text-secondary-foreground font-bold text-4xl sm:text-5xl md:text-8xl px-6 sm:px-8 py-3 sm:py-4 rounded-lg shadow-lg">{team2Total}</div>
                         </div>
                       </div>
                     </div>

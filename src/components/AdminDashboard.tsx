@@ -130,6 +130,8 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
       // Do not auto-show win overlay here; admin can open it explicitly.
     } else {
       setLiveMatches([]);
+      setLiveMatch(null);
+      setCurrentLiveIndex(0);
     }
     
     // Calculate stats
@@ -425,10 +427,11 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
                   variant={filter === "live" ? "default" : "outline"}
                   onClick={() => {
                     setFilter("live");
-                    if (liveMatch) {
+                    const activeLiveMatch = liveMatches[0];
+                    if (activeLiveMatch) {
                       setWelcomeMatch({
-                        ...liveMatch,
-                        setLabel: getMatchSetLabel(liveMatch, allMatches),
+                        ...activeLiveMatch,
+                        setLabel: getMatchSetLabel(activeLiveMatch, allMatches),
                       });
                     }
                   }}
