@@ -92,6 +92,64 @@ const FloatingStars = () => {
   );
 };
 
+const Fireworks = () => {
+  const bursts = [
+    { id: "top-left", delay: "0s" },
+    { id: "top-right", delay: "1s" },
+    { id: "bottom-left", delay: "2s" },
+    { id: "bottom-right", delay: "3s" },
+  ];
+  const colors = ["#FFD700", "#FF6B6B", "#4ECDC4", "#45B7D1", "#DDA0DD"];
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden" aria-hidden="true">
+      {bursts.map((burst) => (
+        <div
+          key={burst.id}
+          className={`firework-launch firework-launch-${burst.id}`}
+          style={{ animationDelay: burst.delay }}
+        >
+          <span
+            className={`firework-rocket firework-rocket-${burst.id}`}
+            style={{ animationDelay: burst.delay }}
+          />
+          <svg
+            viewBox="0 0 100 100"
+            className="firework-explosion"
+            style={{ animationDelay: burst.delay }}
+          >
+            {Array.from({ length: 18 }, (_, index) => {
+              const angle = (index / 18) * Math.PI * 2;
+              const innerRadius = 16;
+              const outerRadius = index % 3 === 0 ? 46 : 40;
+              const innerX = 50 + Math.cos(angle) * innerRadius;
+              const innerY = 50 + Math.sin(angle) * innerRadius;
+              const outerX = 50 + Math.cos(angle) * outerRadius;
+              const outerY = 50 + Math.sin(angle) * outerRadius;
+              const color = colors[index % colors.length];
+
+              return (
+                <g key={`${burst.id}-${index}`}>
+                  <line
+                    x1={innerX}
+                    y1={innerY}
+                    x2={outerX}
+                    y2={outerY}
+                    stroke={color}
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                  <circle cx={outerX} cy={outerY} r="3" fill={color} />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
   const contentRef = useRef<HTMLDivElement>(null);
   const isTeam1Winner = match.winner === match.team1_name;
@@ -146,6 +204,9 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(255,215,0,0.2)_0%,transparent_50%)] animate-pulse-glow" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_70%,rgba(255,69,0,0.15)_0%,transparent_50%)] animate-pulse-glow" style={{ animationDelay: '0.5s' }} />
       
+      {/* Fireworks */}
+      <Fireworks />
+
       {/* Confetti */}
       <Confetti />
       
@@ -161,7 +222,7 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
       </button>
       
       {/* Main content with 3D perspective */}
-      <div className="relative text-center space-y-2 sm:space-y-3 animate-celebration-entrance w-full mx-auto px-1 sm:px-2 py-2 min-h-[calc(100vh-0.5rem)] flex flex-col justify-start" ref={contentRef} style={{ transformStyle: 'preserve-3d' }}>
+      <div className="relative z-20 text-center space-y-2 sm:space-y-3 animate-celebration-entrance w-full mx-auto px-1 sm:px-2 py-2 min-h-[calc(100vh-0.5rem)] flex flex-col justify-start" ref={contentRef} style={{ transformStyle: 'preserve-3d' }}>
         {/* Tournament Header - Larger */}
         <div className="animate-fade-in text-white">
           <div className="text-base sm:text-lg md:text-xl lg:text-3xl xl:text-4xl font-black tracking-wide">ANIS MEMORIAL BADMINTON TOURNAMENT</div>

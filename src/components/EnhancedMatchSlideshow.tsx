@@ -880,33 +880,41 @@ export const EnhancedMatchSlideshow = () => {
   };
 
   if (isTodaySlide) {
-    const renderPosterPortrait = (name: string, photo: string | null, playerIndex: number, tone: 'cyan' | 'pink') => (
-      <div
-        key={`${name}-${playerIndex}`}
-        className={`min-w-0 lg:absolute lg:left-0 lg:top-1/2 lg:w-[72%] lg:max-w-[320px] lg:-translate-y-1/2 ${
-          playerIndex === 1
-            ? `lg:left-auto lg:right-0 lg:z-20 ${tone === 'pink' ? 'lg:-translate-x-[18%]' : ''}`
-            : `lg:z-10 ${tone === 'cyan' ? 'lg:translate-x-[18%]' : ''}`
-        }`}
-      >
-        <div className={`mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-full border-[3px] bg-background/70 shadow-xl ${
-          tone === 'cyan'
-            ? 'border-primary/80 shadow-primary/30'
-            : 'border-secondary/80 shadow-secondary/30'
-        }`}>
-          {photo ? (
-            <img src={photo} alt={name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <User className="h-10 w-10 text-muted-foreground sm:h-14 sm:w-14" />
-            </div>
-          )}
+    const renderPosterPortrait = (name: string, photo: string | null, playerIndex: number, tone: 'cyan' | 'pink') => {
+      const horizontalPosition = tone === 'cyan'
+        ? playerIndex === 0 ? 'lg:-translate-x-[5%]' : 'lg:-translate-x-[23%]'
+        : playerIndex === 0 ? 'lg:translate-x-[23%]' : 'lg:translate-x-[5%]';
+
+      return (
+        <div
+          key={`${name}-${playerIndex}`}
+          className={`min-w-0 lg:absolute lg:left-0 lg:top-1/2 lg:w-[72%] lg:max-w-[320px] lg:-translate-y-1/2 ${
+            horizontalPosition
+          } ${
+            playerIndex === 1
+              ? 'lg:left-auto lg:right-0 lg:z-20'
+              : 'lg:z-10'
+          }`}
+        >
+          <div className={`mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-full border-[3px] bg-background/70 shadow-xl ${
+            tone === 'cyan'
+              ? 'border-primary/80 shadow-primary/30'
+              : 'border-secondary/80 shadow-secondary/30'
+          }`}>
+            {photo ? (
+              <img src={photo} alt={name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center">
+                <User className="h-10 w-10 text-muted-foreground sm:h-14 sm:w-14" />
+              </div>
+            )}
+          </div>
+          <div className="mt-1 rounded-full bg-background/85 px-1 py-1 text-center text-[10px] font-bold text-foreground backdrop-blur-sm sm:text-xs lg:text-sm">
+            <span className="block truncate">{name}</span>
+          </div>
         </div>
-        <div className="mt-1 rounded-full bg-background/85 px-1 py-1 text-center text-[10px] font-bold text-foreground backdrop-blur-sm sm:text-xs lg:text-sm">
-          <span className="block truncate">{name}</span>
-        </div>
-      </div>
-    );
+      );
+    };
 
     const posterTeams = [
       {
@@ -929,7 +937,7 @@ export const EnhancedMatchSlideshow = () => {
 
     const renderPosterTeamScore = (team: typeof posterTeams[number], teamNumber: number) => (
       <div className="min-w-0 text-center">
-        <div className={`truncate text-base font-black sm:text-xl lg:text-2xl ${
+        <div className={`whitespace-normal break-words text-sm font-black leading-tight sm:text-lg lg:text-xl ${
           team.tone === 'cyan' ? 'text-primary' : 'text-secondary'
         }`}>{team.name}</div>
         <div className="mb-3 text-[10px] text-muted-foreground sm:text-xs lg:text-sm">Team {teamNumber}</div>
@@ -976,7 +984,7 @@ export const EnhancedMatchSlideshow = () => {
                 {posterTeams[0].players.map((player, index) => renderPosterPortrait(player.name, player.photo, index, 'cyan'))}
               </div>
 
-              <div className="order-1 col-span-2 rounded-xl border border-border bg-background/85 p-3 shadow-xl backdrop-blur-md sm:order-2 sm:col-span-1 sm:p-3 lg:p-5">
+              <div className="order-1 col-span-2 rounded-xl border border-border bg-background/85 p-3 shadow-xl backdrop-blur-md sm:order-2 sm:col-span-1 sm:p-3 lg:w-[max(100%,400px)] lg:justify-self-center lg:p-5 xl:w-[max(100%,440px)]">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-4">
                   {renderPosterTeamScore(posterTeams[0], 1)}
                   <div className="text-xl font-black italic text-accent drop-shadow-[0_0_8px_hsl(var(--accent)/0.8)] sm:text-3xl">

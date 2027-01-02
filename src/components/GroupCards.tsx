@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { updateMatchStatus, getDisplayStatus } from "@/lib/matchStatus";
+import { getMatchSetLabel } from "@/lib/utils";
 import { User, X } from "lucide-react";
 import { PlayerProfile } from "./PlayerProfile";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,6 +65,16 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
       match.group_name === filterGroupName
     );
   }
+
+  const originalMatchOrder = new Map(filteredMatches.map((match: any, index: number) => [match.id, index]));
+  filteredMatches.sort((a: any, b: any) => {
+    if (a.date === b.date) {
+      const setOrder = Number(a.match_number ?? 0) - Number(b.match_number ?? 0);
+      if (Number.isFinite(setOrder) && setOrder !== 0) return setOrder;
+    }
+
+    return (originalMatchOrder.get(a.id) ?? 0) - (originalMatchOrder.get(b.id) ?? 0);
+  });
 
   // Group matches by group_name
   const groupedMatches = filteredMatches.reduce((acc: any, match: any) => {
@@ -162,6 +173,8 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
               </div>
               <div className="space-y-3">
                 {groupMatches.slice(0, 3).map((match: any) => {
+                  const setLabel = getMatchSetLabel(match, matches);
+
                   return (
                     <div key={match.id} className="p-3 bg-card/50 rounded-lg space-y-2 cursor-default border border-primary/20">
                       <div className="flex justify-between items-center text-sm gap-2">
@@ -189,13 +202,20 @@ export const GroupCards = ({ matches }: GroupCardsProps) => {
                       </div>
                       <div className="flex justify-between items-center text-xs text-muted-foreground mb-2">
                         <span>{match.date}</span>
-                        <Badge variant={
-                          match.status === 'live' ? 'destructive' :
-                            match.status === 'completed' ? 'default' :
-                              'secondary'
-                        } className="text-xs bg-background/40 border border-border text-foreground">
-                          {getDisplayStatus(match)}
-                        </Badge>
+                        <div className="flex items-center gap-1">
+                          {setLabel && (
+                            <Badge variant="outline" className="text-xs border-primary/40 bg-primary/10 text-primary">
+                              {setLabel}
+                            </Badge>
+                          )}
+                          <Badge variant={
+                            match.status === 'live' ? 'destructive' :
+                              match.status === 'completed' ? 'default' :
+                                'secondary'
+                          } className="text-xs bg-background/40 border border-border text-foreground">
+                            {getDisplayStatus(match)}
+                          </Badge>
+                        </div>
                       </div>
 
                       {/* Player chips - clickable for profile */}

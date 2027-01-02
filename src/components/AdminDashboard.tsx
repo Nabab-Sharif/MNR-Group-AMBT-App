@@ -425,16 +425,7 @@ export const AdminDashboard = ({ session }: AdminDashboardProps) => {
                 )}
                 <Button
                   variant={filter === "live" ? "default" : "outline"}
-                  onClick={() => {
-                    setFilter("live");
-                    const activeLiveMatch = liveMatches[0];
-                    if (activeLiveMatch) {
-                      setWelcomeMatch({
-                        ...activeLiveMatch,
-                        setLabel: getMatchSetLabel(activeLiveMatch, allMatches),
-                      });
-                    }
-                  }}
+                  onClick={() => setFilter("live")}
                 >
                   {liveCount} Go Live
                 </Button>
