@@ -313,11 +313,6 @@ export const WinCelebration = ({ match, onClose }: WinCelebrationProps) => {
             </div>
           </div>
         </div>
-
-        {/* Close Instruction */}
-        <p className="text-white/60 text-xs sm:text-sm md:text-base animate-pulse">
-          Click anywhere or press X to continue
-        </p>
       </div>
     </div>
   );
